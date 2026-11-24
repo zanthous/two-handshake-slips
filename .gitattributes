@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.pdf binary
+# The verification manifest records the original bytes, including CSV line endings.
+verification/** -text !eol
+*.gz binary

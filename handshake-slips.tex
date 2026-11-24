@@ -1,0 +1,993 @@
+% Compile twice with pdflatex. All tables and equations are in this file.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb}
+\usepackage{array,booktabs,calc}
+\usepackage{xcolor}
+\definecolor{paperlink}{HTML}{174952}
+\usepackage[colorlinks=true,linkcolor=paperlink,urlcolor=paperlink,
+  pdfauthor={Zanthous},pdftitle={The two handshake slips conjecture},
+  pdfsubject={Human-directed, AI-generated mathematics. The cutoff conjecture is open.},
+  pdfkeywords={handshakes, binary quadratic forms, exceptional sets, computational number theory},
+  bookmarksopen=false]{hyperref}
+\setlength{\textwidth}{6.36in}
+\setlength{\oddsidemargin}{0.07in}
+\setlength{\evensidemargin}{0.07in}
+\setlength{\topmargin}{-0.39in}
+\setlength{\textheight}{8.8in}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{2.5em}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\newcommand{\appendixlinks}{\noindent
+  \hyperref[app-a]{A.\ Twelve multiples}\enspace
+  \hyperref[app-b]{B.\ Prime density}\enspace
+  \hyperref[app-c]{C.\ Analytic inputs}\enspace
+  \hyperref[app-d]{D.\ Exceptional set}\enspace
+  \hyperref[app-e]{E.\ Isolation}\enspace
+  \hyperref[app-f]{F.\ Opposite errors}}
+\title{The two handshake slips conjecture}
+\author{Zanthous\\[4pt]\small Human-directed, AI-generated research}
+\date{24 November 2026}
+\begin{document}
+
+\maketitle
+\begin{abstract}
+A party begins with its guests in three rooms. Within each room everyone has already shaken hands with everyone else. Two of the rooms are joined, and every two guests who have not yet met shake hands. Then the third room is joined to them, and again every two guests who have not yet met shake hands. The host writes the number of handshakes at each of the two stages on a slip of paper. With 18 guests, rooms of 5, 9 and 4 give the slips 45 and then 56, while rooms of 7, 8 and 3 give 56 and then 45, so the two slips do not reveal which was written first. We call a party size reversible when some pair of different numbers can arise in both orders in this way. An exhaustive computer search through one billion guests finds exactly 202 sizes of at least three that are not reversible. The largest is 13,991, and we conjecture that every larger size is reversible. Because a solution can be scaled up, the conjecture reduces, after a finite computation, to the same statement for prime sizes above 6,971. We give a computer-assisted proof that among the first twelve multiples of every integer greater than one, at least one is reversible, and that twelve cannot be replaced by a smaller number. We give analytic arguments that sizes which are not reversible are rare: the proportion of them below a bound tends to zero faster than any fixed inverse power of the logarithm of that bound. We also show why one natural route to a proof fails. At the prime 500,113 there are fourteen solutions and there are near misses two units away from a solution on either side, but none one unit away, so a solution cannot be reached there by correcting a near miss one unit at a time. For almost all primes, histories built from ratios with small numerators and denominators give exact solutions while missing a growing range of nonzero errors on either side. The conjecture remains open. The research and writing are AI-generated under human direction, and the arguments await independent mathematical review.
+\end{abstract}
+
+\section{The puzzle}\label{the-puzzle}
+
+A party is about to start, and the guests are waiting in three separate rooms. Within each room the introductions are finished: every guest has shaken hands with every other guest in the same room. Nobody has yet met anyone from another room.
+
+The host opens the party in two stages.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Two of the rooms are joined into one. Each guest from one of them shakes hands with each guest from the other, because those are exactly the pairs who have not met. If the two rooms hold \(a\) and \(b\) guests, this makes \(ab\) new handshakes.
+\item
+  The third room, holding \(c\) guests, is joined to the other two. Each of its guests shakes hands with each of the \(a+b\) guests who are already together. This makes \((a+b)c\) new handshakes.
+\end{enumerate}
+
+After each stage the host writes the number of new handshakes on a slip of paper. The first slip therefore reads \(ab\) and the second reads \((a+b)c\).
+
+Then the host drops both slips and can no longer tell which one was written first. Can the order be worked out from the two numbers and the number of guests?
+
+Sometimes it cannot. Suppose there are eighteen guests and the slips read 45 and 56. If the rooms held 5, 9 and 4 guests, and the rooms of 5 and 9 were joined first, then the first slip is \(5\times9=45\) and the second is \(14\times4=56\). If instead the rooms held 7, 8 and 3 guests, and the rooms of 7 and 8 were joined first, then the first slip is \(7\times8=56\) and the second is \(15\times3=45\). Both parties have eighteen guests and both produce the slips 45 and 56, but in opposite orders.
+
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+First two rooms & Last room & First slip & Second slip \\
+\midrule
+5 and 9 & 4 & 45 & 56 \\
+7 and 8 & 3 & 56 & 45 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Eighteen is the smallest number of guests for which this can happen. This paper asks for which other numbers of guests it can happen.
+
+\textbf{Terminology.} Fix the total number of guests \(n\), which we call the \emph{population}. A \emph{history} at population \(n\) is a triple \((a,b,c)\) of positive integers with \(a+b+c=n\). The two \emph{opening rooms} \(a\) and \(b\) are joined first, and the \emph{last room} \(c\) joins afterwards. Exchanging \(a\) and \(b\) changes nothing, so \((a,b,c)\) and \((b,a,c)\) are the same history. The \emph{slips} of a history are the ordered pair \((ab,(a+b)c)\).
+
+A \emph{reversal} at population \(n\) is a pair of histories whose slips are the same two numbers in opposite orders, where the two numbers are different. If the two numbers were equal, their order would not matter, so that case is excluded. Written out, a reversal consists of two histories \((a,b,c)\) and \((u,v,w)\) with
+
+\[
+ a+b+c=u+v+w=n,\qquad ab=(u+v)w,\qquad uv=(a+b)c,\qquad ab\ne uv .
+\]
+
+The first condition says that both parties have \(n\) guests. The second says that the first slip of one history is the second slip of the other, and the third says the same with the two histories exchanged. The last condition says that the two slips differ.
+
+We call \(n\) \emph{reversible} if it has at least one reversal. More precisely, \(R(n)\) denotes the number of unordered pairs of \textbf{different slip values} that occur in both orders at population \(n\), and \(n\) is reversible when \(R(n)>0\).
+
+The first eight reversible populations are 18, 33, 36, 37, 41, 43, 45 and 46. Many small populations are not reversible. In the computer search described below, the failures become rarer and then stop: 13,991 is not reversible, and every population from 13,992 through one billion is.
+
+\textbf{Cutoff conjecture.} Every integer \(n\ge13{,}992\) is reversible.
+
+\textbf{What this paper contains.} The conjecture is open. The results around it are of three kinds, and we keep them apart.
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Computation.} A computer search covering every population from 3 through one billion finds exactly 202 that are not reversible. A second computation, at the prime 500,113, shows that one natural strategy for proving the conjecture, which corrects a near miss step by step, cannot work.
+\item
+  \emph{Proofs with a finite computer check.} The conjecture is equivalent to the statement that every prime greater than 6,971 is reversible. For every integer \(n\ge2\), at least one of the twelve numbers \(n,2n,\dots,12n\) is reversible, and twelve is the smallest number with this property.
+\item
+  \emph{Analytic arguments awaiting review.} Populations that are not reversible are rare in a precise sense, and a related gap occurs at almost all primes when the opening ratios have small numerators and denominators.
+\end{itemize}
+
+\textbf{Relation to a classical problem.} Adding the two slip equations shows that \(ab+ac+bc=uv+uw+vw\). Together with the equal sums, this means that the two triples have equal sums of squares. Pairs of triples with equal sums and equal sums of squares are the subject of the Tarry--Escott problem in degree two. A reversal asks for more, because it imposes the two product equations separately and not only their sum. For instance, \((1,5,6)\) and \((2,3,7)\) have equal sums and equal sums of squares, but no choice of last rooms makes them a reversal. For the broader equal-sums problem see \href{https://cs.uwaterloo.ca/journals/JIS/VOL24/Choudhry2/choudhry6.pdf}{Choudhry (2021), Theorem 1}.
+
+\section{Two exact tests}\label{two-exact-tests}
+
+Each test in this section decides by a finite calculation whether reversals exist. The first shows the structure of the equations and is easy to use by hand. The second finds every reversal at a given population and is the basis of the computer search.
+
+\textbf{Test with prescribed last rooms.} Suppose we choose the two last rooms in advance, \(c\) in the first history and \(w\) in the second, with \(0<c,w<n\). Everything else is then forced, as follows.
+
+In the first history the opening rooms have sum \(a+b=n-c\). Their product must equal the second slip of the other history, which is \((u+v)w=(n-w)w\). It is convenient to subtract \(w\) from both rooms. The two numbers \(a-w\) and \(b-w\) have sum \(n-c-2w\), and their product is
+
+\[
+ (a-w)(b-w)=ab-w(a+b)+w^2=(n-w)w-w(n-c)+w^2=cw .
+\]
+
+In the same way, \(u-c\) and \(v-c\) have sum \(n-2c-w\) and product \(cw\). So the test is the following. Write \(cw\) as a product of two integers whose sum is \(S=n-c-2w\), and again as a product of two integers whose sum is \(T=n-2c-w\). Add \(w\) to the first two factors to get \(a\) and \(b\). Add \(c\) to the other two to get \(u\) and \(v\).
+
+A reversal with last rooms \(c\) and \(w\) exists exactly when both factorizations exist, all four rooms obtained are positive, and \(c(n-c)\ne w(n-w)\). The last condition says that the two slips, which are \(w(n-w)\) and \(c(n-c)\), are different. The factors themselves are allowed to be negative. In other words, each of the quadratics
+
+\[
+ z^2-Sz+cw,\qquad z^2-Tz+cw
+\]
+
+must have integer roots.
+
+In the example with 18 guests, \(c=4\) and \(w=3\), so \(cw=12\), \(S=8\) and \(T=7\). Indeed \(12=2\times6\) with \(2+6=8\), and \(12=3\times4\) with \(3+4=7\). Adding \(w=3\) to 2 and 6 gives the rooms 5 and 9. Adding \(c=4\) to 3 and 4 gives the rooms 7 and 8.
+
+\textbf{Enumeration at a prescribed population.} To find every reversal at a given \(n\), call the two slip values \(P<Q\). In one of the two histories the smaller value \(P\) is the second slip. A second slip has the form \((a+b)c\) where the two factors add up to \(n\), so \(P=t(n-t)\), where \(t\) is the smaller of \(a+b\) and \(c\). Thus \(1\le t\le n/2\). In the other history \(P\) is the first slip, so \(P=uv\) is the product of its opening rooms. The search runs as follows.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  For each \(t\) from 1 to \(n/2\), put \(P=t(n-t)\).
+\item
+  For each way of writing \(P=uv\) with \(u+v<n\), compute the second slip of the history with opening rooms \(u,v\), namely \(Q=(u+v)(n-u-v)\). Keep it only if \(Q>P\).
+\item
+  Decide whether \(Q\) can be the first slip of a history whose second slip is \(P\). Such a history has opening rooms with product \(Q\) and with sum \(s\) equal to \(t\) or to \(n-t\). A pair of positive integers with sum \(s\) and product \(Q\) exists exactly when \(s^2-4Q\) is a nonnegative perfect square, its square root has the same parity as \(s\), and both resulting rooms are positive.
+\end{enumerate}
+
+In step 3 the case \(s=t\) never succeeds and can be skipped. Two positive numbers with sum \(t\) have product at most \(t^2/4\), which is less than \(P=t(n-t)\), whereas \(Q>P\). Every reversal is found by this search, because each step uses only conditions that every reversal satisfies.
+
+\textbf{At a prime, counting slip pairs is the same as counting pairs of histories.} In general two different histories can have the same slips in the same order. At a prime population \(p\) this cannot happen.
+
+To see why, suppose two different histories at \(p\) have the same first slip and the same second slip. The second slip \((a+b)c\), together with \((a+b)+c=p\), determines the two numbers \(a+b\) and \(c\) up to exchanging them. If both histories had the same value of \(a+b\), their opening rooms would have the same sum and the same product, and so would be the same rooms. Hence one history has opening sum \(t\) and the other has opening sum \(p-t\). Call the opening rooms \(x,y\) in the first and \(z,v\) in the second. Then \(x+y+z+v=p\), and \(xy=zv\) because the first slips agree. Write \(x=ih\) and \(z=ik\) with \(\gcd(h,k)=1\). The equation \(xy=zv\) then gives \(y=jk\) and \(v=jh\) for some positive integer \(j\), so that \(p=(i+j)(h+k)\). Both factors are at least 2, which is impossible for a prime.
+
+Consequently, at a prime population the number \(R(p)\) of reversible pairs of slips equals the number of unordered pairs of histories that form a reversal.
+
+\section{The census and the reduction to primes}\label{the-census-and-the-reduction-to-primes}
+
+We tested every population from 3 through 13,991 directly, and then continued through one billion with the reduced search explained at the end of this section. The table gives the number of populations in each range that are \textbf{not} reversible, which we call \emph{exceptions}, and the number of those that are prime.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Population interval & Exceptions & Prime exceptions \\
+\midrule
+3--1,000 & 156 & 39 \\
+1,001--3,000 & 32 & 11 \\
+3,001--7,000 & 10 & 4 \\
+7,001--10,000 & 0 & 0 \\
+10,001--13,991 & 4 & 0 \\
+13,992--1,000,000,000 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In the census through one billion there are 202 exceptions. The largest prime among them is 6,971. The four exceptions above 10,000 are 10,157, 10,469, 13,942 and 13,991, and all four are composite.
+
+Separately, we counted all the reversals at each of the 664,579 primes up to ten million. Added over these primes, there are 18,695,965 reversible pairs of slips, an average of about 28 per prime. The number at an individual prime can still be small. The last prime in this range with exactly one reversible pair is 523,597.
+
+\textbf{Why primes are the real question.} A reversal can be scaled. Multiplying all six rooms by an integer \(k\) multiplies the population by \(k\) and both slips by \(k^2\), and all the conditions continue to hold. Doubling the rooms in the example with 18 guests, for instance, gives a reversal at 36 guests with slips 180 and 224. So every multiple of a reversible population is reversible. A composite population can inherit a reversal from any of its divisors. A prime has nothing to inherit from and needs a reversal of its own. The next statement makes this precise.
+
+\textbf{Proposition.} Subject to the finite computation described in the proof, the cutoff conjecture is equivalent to the statement that every prime greater than 6,971 is reversible.
+
+\emph{Proof.} Suppose first that the cutoff conjecture holds. Then every prime from 13,992 on is reversible. The census shows that the primes between 6,971 and 13,992 are reversible as well.
+
+Conversely, suppose that every prime greater than 6,971 is reversible, and suppose that the conjecture fails. Let \(n\ge13{,}992\) be the smallest population that is not reversible. Then \(n\) is not prime. Write \(n=bp\) with \(p\) prime. Neither \(b\) nor \(p\) is reversible, since otherwise \(n\) would inherit a reversal by scaling. Hence \(p\le6{,}971\). Also \(b<n\), so \(b\le13{,}991\) because \(n\) was the smallest failure from 13,992 on.
+
+This leaves finitely many candidates for \(n\). Take the complete list of populations through 13,991 that are not reversible, which consists of the 202 exceptions together with 1 and 2. Form every product of a number on this list with a prime on this list, discard the products below 13,992, and remove duplicates. There are 6,510 such products, and the largest is 97,531,261. A computer search finds a reversal at every one of them, and each is checked by substituting the six rooms into the original equations. So no such \(n\) exists. \(\square\)
+
+\textbf{How the census was extended to one billion.} The same argument works with an upper limit. To confirm that every population from 13,992 through one billion is reversible, it is enough to check the 6,510 products and every prime in that range. Each prime goes through up to three stages. The first stage fixes opening ratios of small height and uses the room formulas of Appendix A to find reversals at many primes at once. The second stage searches each remaining prime individually over a larger range of ratios. The third stage applies the exhaustive enumeration described above to whatever is left, and that method cannot miss a reversal. In the interval \(200{,}000{,}000<p\le10^9\), for example, the three stages found reversals at 39,705,615, 62,931 and 51 primes respectively, which accounts for every prime in the interval. Every reversal found is checked in the two product equations. The size limit on the parameters in the first stage affects only the running time, because a prime that the early stages miss is passed on to the exhaustive stage.
+
+\section{A guarantee among the first twelve multiples}\label{a-guarantee-among-the-first-twelve-multiples}
+
+The conjecture asks for a reversal at the population \(p\) itself. If a small multiple of \(p\) is allowed instead, a reversal can always be found, and this can be proved.
+
+\textbf{Theorem.} For each integer \(n\ge2\), at least one of the numbers \(mn\) with \(1\le m\le12\) is reversible. The number 12 cannot be replaced by a smaller one.
+
+\emph{Outline of the proof.} It is enough to treat primes. If \(p\) is a prime factor of \(n\) and \(mp\) has a reversal with \(m\le12\), then multiplying all its rooms by \(n/p\) gives a reversal at \(mn\).
+
+Appendix A gives formulas that produce the six rooms of a reversal from four integers \(r,d,x,y\). Fixing \(r/d\) leaves a quadratic expression \(F(x,y)\) for the population of the raw rooms. To obtain a multiple of \(p\), we restrict \((x,y)\) to a grid of integer points on which \(F\) is always divisible by \(p\). For the ratios \(1/2\), \(2/3\) and \(3/4\) such a grid exists when 10, 34 or 85, respectively, is a square modulo \(p\). Since \(10\cdot34\cdot85=170^2\), at least one of the three is a nonzero square modulo every prime \(p>17\). A short vector in the grid gives a small multiple of \(p\), and an exact finite computation confirms that some short vector always produces positive rooms and different slips. The resulting multipliers are at most 6, 9 and 12, respectively, when each ratio and its reciprocal are allowed. Appendix A contains the full proof, the precise description of the computation, and the direct checks for the primes up to 17.
+
+\emph{Twelve cannot be lowered.} Take \(n=7\). Listing all histories at each of the populations \(7,14,\dots,77\) shows that none of these eleven multiples is reversible. At \(84=12\cdot7\) there is a reversal: the rooms \((45,32,7)\) give the slips 1,440 and then 539, and the rooms \((11,49,24)\) give 539 and then 1,440.
+
+The theorem and the conjecture differ in the multiplier. The theorem allows any multiplier up to 12. The conjecture requires the multiplier 1 at every prime above 6,971. The example of 7 shows that the multiplier 1 is not always available, and the conjecture asserts that for primes this stops happening after 6,971.
+
+\section{Exact reversals and missing neighbouring errors}\label{exact-reversals-and-missing-neighbouring-errors}
+
+\textbf{Near misses.} A natural way to attack the conjecture at a prime \(p\) is to ask for less at first and then improve. A reversal has to satisfy two product equations, \(ab=(u+v)w\) and \(uv=(a+b)c\). Suppose we satisfy the first one exactly and require of the second only that its two sides differ by a multiple of \(p\). Since \(a+b=p-c\) and \(u+v=p-w\), the first equation is \(ab=(p-w)w\), and the second fails by the amount
+
+\[
+ c(p-c)-uv=mp .
+\]
+
+We call the integer \(m\) the \emph{error}, and we call a pair of positive histories with \(ab=(p-w)w\), with \(c(p-c)\ne w(p-w)\) and with error \(m\) a \emph{near miss at level \(m\)}. Level \(m=0\) is a genuine reversal.
+
+Near misses at small nonzero levels can be constructed. Appendix F shows that every sufficiently large prime has near misses with \(m>0\) and with \(m<0\), both with \(|m|\) at most a constant times \(p^{1/4}\). One might then hope to move from a negative level to a positive one by changing the rooms a little at a time, with the error changing by at most one unit per step. Such a path would have to pass through level zero.
+
+\textbf{The prime 500,113 shows that this does not work.} An exhaustive enumeration at \(p=500{,}113\) gives the following numbers of near misses. The table counts ordered pairs of histories. At level zero both orders qualify. At a nonzero level, swapping the histories puts the error in the equation that must hold exactly. Exchanging the two opening rooms within a history gives the same history.
+
+\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Error \(m\) & \(-2\) & \(-1\) & \(0\) & \(+1\) & \(+2\) \\
+\midrule
+Ordered pairs of histories & 3 & 0 & 28 & 0 & 7 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The 28 ordered pairs at level zero are fourteen reversals. One of them consists of the histories \((2713,169464,327936)\) and \((173208,325984,921)\). Levels \(-2\) and \(+2\) are also attained. Levels \(-1\) and \(+1\) are empty. A path that starts at a nonzero level and changes \(m\) by at most one per step therefore cannot arrive at zero at this prime, although fourteen reversals exist.
+
+\textbf{How the table was computed.} For each \(t\), factor \(P=t(p-t)\) and list every positive history whose opening product is \(P\). For such a history \((a,b,c)\), try both \(w=t\) and \(w=p-t\). The opening rooms \(u,v\) of the other history must have sum \(p-w\) and product \(c(p-c)-mp\), and an integer discriminant test, as in the enumeration above, decides whether they exist. The supplement also contains a second enumeration, organised by the ratios of opening rooms instead of by factorizations. The two programs produce the same list of near misses, record by record.
+
+\section{How often the prime obstruction occurs}\label{how-often-the-prime-obstruction-occurs}
+
+A computer search cannot rule out a rare exception far beyond one billion. The appendices contain arguments that exceptions are rare and that a related gap occurs for almost all primes when the opening ratios have small numerators and denominators. These arguments use analytic number theory instead of enumeration. They have not been independently reviewed, so we state them as proposed results and keep them separate from the finite computations.
+
+Let \(\mathcal E\) denote the set of positive integers that are not reversible, and let \(\pi(X)\) be the number of primes up to \(X\).
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Almost all primes have many reversals.} For each fixed \(k\ge1\), the proportion of primes \(p\le X\) with \(R(p)\ge k\) tends to one as \(X\) grows (Appendix B).
+\item
+  \textbf{Exceptions are rare.} For each fixed \(A>0\), the number of integers \(n\le X\) in \(\mathcal E\) is \(O_A(X/(\log X)^A)\) (Appendix D). For comparison, there are about \(X/\log X\) primes up to \(X\).
+\item
+  \textbf{Reversals are isolated.} Describe a near miss by one of its ratios: write \(a/(u+v)=r/d\) in lowest terms, the ratio of an opening room in one history to the combined opening rooms of the other, and call \(\max(r,d)\) the \emph{height} of this ratio. Put \(L=(\log p)^{1/7}\). For a set of primes of relative density one, the near misses with a ratio of height at most \(L\) attain the level \(m=0\) and attain no level \(m\) with \(0<|m|\le L\) (Appendix E). The enumeration at 500,113 is stronger for that one prime, because it allows every ratio.
+\end{enumerate}
+
+The second result does not show that \(\mathcal E\) is finite. A bound of this form, even with an arbitrarily large fixed power of \(\log X\), still allows infinitely many widely spaced exceptions.
+
+\textbf{The idea behind the first two results.} Fix a ratio \(r/d\). The room formulas of Appendix A give a reversal at population \(F(x,y)\), a quadratic expression in two integers, and the rooms are positive when the direction of \((x,y)\) lies in a certain sector. For the first result it suffices to count the primes of the form \(F(x,y)\) with \((x,y)\) in this sector. Each of these primes has a reversal. To count them, the proof uses prime ideals in a real quadratic field. A prime ideal qualifies when its product with a fixed ideal has a generator in the sector, and classical theorems count such prime ideals. A single ratio accounts for only a small proportion of the primes, and the sets of primes reached by different ratios overlap. The central estimate bounds the overlap in terms of the prime factors shared by the discriminants of the two quadratic fields. With many nearly independent ratios, almost every prime is reached by many of them.
+
+For the bound on the exceptional set, the ratios are divided into groups whose quadratic fields have no ramified primes in common. Within each group the overlap estimate gives a modest saving. Because the groups share no ramification, they behave independently, and the savings from different groups multiply. Enough groups give any prescribed power of \(\log X\).
+
+\textbf{The idea behind isolation.} Here the mechanism is different. For a fixed ratio and a fixed level \(m\ne0\), an identity in Appendix E shows that a certain integer built from \(p\) and \(m\) would have to be a norm from the quadratic field belonging to that ratio. A norm is divisible to an even power by every prime that is inert in the field. For most primes \(p\) the integer in question is divisible exactly once by some inert prime, and this excludes level \(m\). At \(m=0\) the same integer contains the factor \(p^2\) and the obstruction disappears.
+
+What remains open is to reach level zero at every prime above 6,971, and not only at almost all of them.
+
+\section{A companion question about a square just above a prime}\label{a-companion-question-about-a-square-just-above-a-prime}
+
+The difficulty in the conjecture is that a solution has to be found at each individual prime, inside a restricted region, with no possibility of averaging over many primes. The following question is simpler to state and has the same feature.
+
+Let \(p\) be a sufficiently large prime. Choose an integer \(x\) slightly above \(\sqrt p\), namely with \(\sqrt p<x\le(11/10)\sqrt p\). Divide the positive integer \(x^2-p\) by its largest square divisor, and call the remaining factor \(D\). \textbf{Can \(x\) always be chosen so that \(D\le p^{1/10}\)?} Equivalently, does \(x^2-Dy^2=p\) always have a solution in positive integers with \(x\) in that window and \(D\le p^{1/10}\)?
+
+For example, \(p=1153\) allows \(x=35\), since \(35^2-1153=72=2\cdot6^2\) gives \(D=2\), and \(2^{10}\le1153\). In general, taking \(x\) to be the first integer above \(\sqrt p\) gives \(x^2-p<2\sqrt p+1\), and therefore the elementary bound \(D<2\sqrt p+1\) for \(p>100\). Reaching the exponent \(1/10\) would require \(x^2-p\) to be divisible by a much larger square.
+
+Campos-Vargas studies the primes represented by the same family of indefinite forms \(x^2-Dy^2\) when the coefficient \(D\) has a fixed bound. That result is a density statement and places no restriction on \(x\). In the question above both the prescribed prime and the short interval for \(x\) matter. We propose it as a model for this feature of the handshake problem. No implication between the two questions has been established. \href{https://web.stanford.edu/~joaoccv/primes.pdf}{Campos-Vargas, Theorem 1.4}
+
+\section{Contributions and computational material}\label{contributions-and-computational-material}
+
+Zanthous posed the research brief, chose the directions to pursue and relayed critiques between AI systems. AI models proposed the puzzle, developed the arguments, wrote and ran the verification programs, and drafted the text. The author credit uses a pseudonym. The computations are reproducible, and the proofs await independent mathematical review.
+
+The accompanying verification archive contains the list of the 202 small exceptions, the six rooms of a reversal for each of the 6,510 products used in the reduction to primes, the C++ census program, the exact interval computation for the theorem on twelve multiples, two independent enumerators of near misses, and the table of the number of reversals at each prime up to ten million. Its README gives the commands and the expected outputs. Appendix A specifies the interval computation mathematically. The later appendices give the analytic proofs in detail.
+
+\section{Selected references}\label{selected-references}
+
+The appendices cite specific results at the point of use.
+
+\begin{itemize}
+\tightlist
+\item
+  V. Chandee, C. David, D. Koukoulopoulos and E. Smith. \emph{Group Structures of Elliptic Curves over Finite Fields}, Lemma 3.3. \href{https://dms.umontreal.ca/~koukoulo/documents/publications/bps.pdf}{Author manuscript}
+\item
+  A. Choudhry. \emph{New Solutions of the Tarry-Escott Problem of Degrees 2, 3 and 5}. Journal of Integer Sequences 24 (2021), Article 21.8.1. \href{https://cs.uwaterloo.ca/journals/JIS/VOL24/Choudhry2/choudhry6.pdf}{Journal article}
+\item
+  G. Harcos and J. Thorner. \emph{Tatuzawa's Theorem for Rankin--Selberg L-functions}, Theorem 1.6. \href{https://arxiv.org/abs/2508.10844}{arXiv:2508.10844}
+\item
+  W. Kai. \emph{Notes on Mitsui's Prime Number Theorem with Siegel Zeros}, Theorem 3.1.1. \href{https://arxiv.org/abs/2209.11816}{arXiv:2209.11816}
+\item
+  C. L. Stewart and S. Y. Xiao. \emph{On the Representation of Integers by Binary Forms}, Lemma 2.4. \href{https://arxiv.org/abs/1605.03427}{arXiv:1605.03427}
+\item
+  P.-J. Wong. \emph{On Stark's Class Number Conjecture and the Generalised Brauer--Siegel Conjecture}, Theorem 2.2. \href{https://doi.org/10.1017/S0004972721001076}{Journal article}
+\end{itemize}
+
+\medskip\appendixlinks\clearpage
+\appendix
+\section{A bounded multiple at every prime}\label{app-a}
+
+This appendix proves the theorem on twelve multiples from the main text. It begins with explicit formulas for the six rooms of a reversal. The later appendices use the same formulas.
+
+Recall the terminology. A \emph{history} \((a,b,c)\) has opening rooms \(a,b\) and last room \(c\), and its slips are \(ab\) and \((a+b)c\). A \emph{reversal} is a pair of histories \((a,b,c)\), \((u,v,w)\) with the same total, with \(ab=(u+v)w\) and \(uv=(a+b)c\), and with \(ab\ne uv\).
+
+\subsection{Room formulas}\label{room-formulas}
+
+Take coprime positive integers \(r,d\) and put \(A=d^2-r^2\), \(B=rd\). For integers \(x,y\) define
+
+\[
+F=A(y^2-x^2)-Bxy,\qquad H=Ay-d^2x,\qquad K=(d-r)y^2-dx^2.
+\]
+
+Consider the two triples
+
+\[
+(a,b,c)=(rK,\ yH-rK,\ F-yH),\qquad (u,v,w)=(xH,\ dK-xH,\ F-dK).
+\]
+
+We call these six numbers the \emph{raw rooms}. Each triple has sum \(F\), and the two product equations of a reversal hold identically. To verify this, factor four of the entries:
+
+\[
+\begin{aligned}
+b&=d(y-x)((d-r)y-rx), & w&=r(y-x)((d-r)y-rx),\\
+c&=(d-r)x(dy-(d+r)x), & v&=(d-r)y(dy-(d+r)x).
+\end{aligned}
+\]
+
+The first line gives \(rb=dw\). Since \(a=rK\) and \(u+v=dK\), it follows that \(ab=(u+v)w\). The second line gives \(yc=xv\). Since \(u=xH\) and \(a+b=yH\), it follows that \(uv=(a+b)c\).
+
+For positive rooms these factorizations give the meaning of the parameters.
+
+\[
+\frac{a}{u+v}=\frac{w}{b}=\frac rd,\qquad \frac{u}{a+b}=\frac{c}{v}=\frac xy .
+\]
+
+Each of the two fractions compares an opening room in one history with the combined opening rooms of the other history. We call \(r/d\) and \(x/y\) the \emph{opening ratios} of the pair of histories, and we call \(x/y\) the \emph{slope}. Appendix C shows that the two ratios determine a reversal up to a common factor of its six rooms.
+
+The raw rooms are not always positive. They are all positive when \(r<d\), \(y>0\) and the slope \(x/y\) is positive and sufficiently small. Indeed, at \(x=0\) the rooms \(a,b,v,w\) are positive and \(c,u\) are zero, and both \(c\) and \(u\) become positive as the slope increases from zero. The two slips are also different for small positive slopes, because at \(x=0\) the first slips are \(ab>0\) and \(uv=0\).
+
+In summary, whenever the six raw rooms have one strict sign and the two slips differ, the raw rooms, after a change of all signs if necessary, form a reversal at population \(|F(x,y)|\). Dividing all six rooms by a common divisor gives a reversal at a smaller population.
+
+\subsection{The theorem}\label{the-theorem}
+
+\textbf{Theorem.} For every prime \(p\), there is a primitive reversal at population \(mp\) for some \(1\le m\le12\). Primitive means that the six rooms of the two histories have greatest common divisor one. Six choices of the opening ratio \(r/d=a/(u+v)\) suffice. For \(p>17\) the following bounds hold whenever the entry in the first column is a square modulo \(p\).
+
+\begin{center}
+\begin{tabular}{@{}rlr@{}}
+\toprule
+Square modulo \(p\) & Opening ratios & Upper bound for \(m\) \\
+\midrule
+10 & \(1/2,\ 2\) & 6 \\
+34 & \(2/3,\ 3/2\) & 9 \\
+85 & \(3/4,\ 4/3\) & 12 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Since \(10\cdot34\cdot85=170^2\), at least one row applies to every prime \(p>17\). The theorem in the main text follows by scaling: if \(p\) divides \(n\), multiply the six rooms by \(n/p\).
+
+\textbf{Plan of the proof.} Fix a row of the table that applies to \(p\).
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  The integer vectors \((x,y)\) for which \(p\) divides \(F(x,y)\) include a lattice of index \(p\). Each vector \(W\) of this lattice gives raw rooms with total \(F(W)=qp\) for an integer \(q\).
+\item
+  A shortest vector \(U\) of the lattice and a second basis vector \(V\) turn \(F/p\) into a quadratic form \(q(i,j)\) with small integer coefficients. Only finitely many such forms can occur.
+\item
+  For small \(i,j\) the vector \(W=iU+jV\) has small \(|q|\). Whether its raw rooms are positive depends only on the direction of \(W\), and that direction is an explicit function of the direction of \(U\). A finite exact computation shows that, whatever the direction of \(U\), some small \(i,j\) gives positive rooms and different slips.
+\end{enumerate}
+
+From here to the end of this appendix, the letters \(a,b,c\) denote the coefficients of a quadratic form and no longer room sizes.
+
+\subsection{From a specified prime to a finite set of directions}\label{from-a-specified-prime-to-a-finite-set-of-directions}
+
+Put \(r=1,2,3\) in turn, \(d=r+1,\ A=d^2-r^2,\ B=rd\), and \(D=4A^2+B^2\). The population form is \(F(x,y)=A(y^2-x^2)-Bxy\), and \(D\) is its discriminant. The three discriminants are 40, 136 and 340, which are four times 10, 34 and 85. Their product is a square. For \(p>17\), at least one of them is a nonzero square modulo \(p\). Choose such a ratio. Then the congruence \(Ah^2+Bh-A\equiv0\bmod p\) has a solution \(h\). The integer vectors with \(x\equiv hy\bmod p\) form a lattice of index \(p\), and every point of this lattice has \(p\mid F\), because \(F(hy,y)=-y^2(Ah^2+Bh-A)\).
+
+\textbf{A short basis.} Let \(U\) be a shortest nonzero vector of the lattice. It is primitive in the lattice and extends to a basis \(U,V_0\) of determinant \(p\). Shift \(V_0\) by multiples of \(U\) until \(|U\cdot V_0|\le\|U\|^2/2\). Since \(\|V_0\|\ge\|U\|\), the identity \(\|U\|^2\|V_0\|^2=(U\cdot V_0)^2+p^2\) gives \(\|U\|^2\le2p/\sqrt3\). The vector \(U\) is also primitive in \(\mathbb Z^2\). A common prime divisor of its coordinates other than \(p\) could be divided out within the lattice, which would give a shorter vector, and a vector divisible by \(p\) would have length at least \(p\).
+
+\textbf{Making \(F(U)\) positive.} Write \(J(x,y)=(-y,x)\) for the rotation by a quarter turn. Then \(F(JW)=-F(W)\) for every vector \(W\). Rotation preserves the determinant of a basis and the divisibility of \(F\) by \(p\). Moreover \(F(U)\ne0\), because \(D\) is not the square of a rational number. After rotating the basis by \(J\) if necessary, we may therefore assume that \(a=F(U)/p>0\). The symmetric matrix \(S\) of \(F\) has eigenvalues \(\pm\sqrt D/2\), so \(F(U)\le(\sqrt D/2)\|U\|^2\) and hence \(a\le\sqrt{D/3}\).
+
+\textbf{The form in basis coordinates.} For a second basis vector \(V\), the form \(F/p\) has integer coefficients in the coordinates \(i,j\):
+
+\[
+F(iU+jV)/p=a i^2+b i j+c j^2,\qquad b^2-4ac=D.
+\]
+
+For integrality, evaluate at \((i,j)=(1,0),(0,1),(1,1)\). The discriminant follows from \(\det(U,V)=p\). The form is primitive, meaning that \(a,b,c\) have no common prime factor. At every prime other than \(p\) this holds because the change of basis is invertible there and \(\gcd(A,B)=1\). At \(p\) it holds because \(p\nmid D\). Replacing \(V\) by \(V\) plus a multiple of \(U\), we arrange \(-a<b\le a\).
+
+Together with \(0<a\le\sqrt{D/3}\), this leaves respectively 4, 8 and 10 possible triples \((a,b,c)\) for the three ratios. They are found by trying each allowed pair \(a,b\) and testing whether \(c=(b^2-D)/(4a)\) is an integer and the triple is primitive.
+
+\textbf{The direction of \(U\).} Since \(F(U)>0\), we have \(U_y\ne0\), and the number \(z=U_x/U_y\) lies in the interval \((-3,1)\) for all three forms. Indeed the quadratic \(F(z,1)\) is positive at zero and negative at \(-3\) and at 1. The length bound adds the inequality
+
+\[
+7F(z,1)\ \ge\ 6a(1+z^2),
+\]
+
+because \(F(U)/\|U\|^2\ge a\sqrt3/2>6a/7\).
+
+\textbf{The direction of the other lattice vectors.} For integers \(i,j\) put \(k=2ai+bj\). The direction of \(W=iU+jV\) equals the direction of
+
+\[
+(X,Y)=\big((k+Bj)z-2Aj,\ -2Ajz+k-Bj\big).
+\]
+
+The reason is the formula \(V=(bU+2JSU)/(2a)\). Its right side has determinant \(p\) with \(U\) and gives the prescribed mixed coefficient \(b\), and these two properties determine \(V\) uniquely.
+
+At this point the unknown prime has been replaced by a finite list of triples \((a,b,c)\) and one real parameter \(z\) in \((-3,1)\), subject to the inequality above. It remains to show that for every such \(z\) some small pair \(i,j\) gives a reversal.
+
+\subsection{The exact interval check}\label{the-exact-interval-check}
+
+\textbf{Slopes that give a reversal.} For a slope \(t=x/y>0\), the six raw rooms must be all positive or all negative. Substitution in the \hyperref[app-a]{room formulas (Appendix A)} gives the open intervals in the table below. In each interval, remove \(t=r/d\) and \(t=1-r/d\) when present, since the two slips agree there. The slips also agree where \(s^2t^2-st+s+t-1\) vanishes, with \(s=r/d\). As a quadratic in \(t\), this expression has discriminant times \(d^4\) equal to 12, 57 and 160 for the three ratios below one, and a negative discriminant for their reciprocals. It therefore has no rational root, and nothing further needs to be removed.
+
+\begin{center}
+\begin{tabular}{@{}rl@{}}
+\toprule
+\(r/d\) & Slopes giving rooms of one strict sign \\
+\midrule
+\(1/2\) & \((0,2/3)\) \\
+\(2\) & \((0,1/3)\) \\
+\(2/3\) & \((0,1/2)\) and \((3/5,1)\) \\
+\(3/2\) & \((0,2/5)\) \\
+\(3/4\) & \((0,1/3)\) and \((4/7,1)\) \\
+\(4/3\) & \((0,3/7)\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{The vectors that are tested.} Set \(q=ai^2+bij+cj^2\), and let \(M\) be 6, 9 or 12 as in the theorem. For each pair \(i,j\) with \(|i|\le12,\ 0\le j\le12,\ \gcd(i,j)=1\), four vectors are tested. The directions of \(W\) and of \(JW\) are tested against the intervals for \(r/d\). The same two vectors with their coordinates swapped are tested against the intervals for the reciprocal ratio \(d/r\). Rotation changes the sign of \(F\). Swapping the two coordinates and the ratio at the same time preserves \(F\). Thus if \(0<|q|\le M\), any of the four tests that succeeds gives integer rooms on \(|q|p\) guests, after choosing the common sign.
+
+\textbf{One further option for \(r/d=3/4\).} When \(x\equiv y\bmod3\), the raw rooms are all divisible by three, by the formulas for \(F,H,K\). Dividing by three permits \(12<|q|\le36\) with \(3\mid q\). For \(W\) the condition is \(W_x\equiv W_y\bmod3\), and for \(JW\) it is \(W_x\equiv-W_y\bmod3\). The computation does not know the actual vectors \(U,V\), so the congruence is checked for every possibility. Enumerate the invertible matrices \((U,V)\bmod3\) of determinant \(\delta\) that satisfy \(F(iU+jV)\equiv\delta(ai^2+bij+cj^2)\bmod3\) coefficient by coefficient. The actual basis is one of them, with \(\delta\equiv p\bmod3\). The congruence is tested on the coefficient vector \((i,j)\) with each such matrix before the real direction is used.
+
+\textbf{Covering every direction.} Fix a triple \((a,b,c)\), a pair \(i,j\) and one of the tests. The tested direction is a fractional linear function of \(z\), and it is nonsingular since its determinant is \(4aq\ne0\). The set of \(z\) that it maps into an open slope interval is therefore a union of open intervals with rational endpoints. To find them, split the \(z\)-line at the preimages of both endpoints and at any pole, and test a midpoint of each piece.
+
+Now take the union of these sets over all pairs \(i,j\) and all tests, and form its complement in \([-3,1]\), retaining even single uncovered endpoints. The complement consists of closed gaps. A gap is harmless if no point of it satisfies \(7F(z,1)\ge6a(1+z^2)\). On each closed gap the maximum of \(7F(z,1)-6a(1+z^2)\) occurs at the point of the gap nearest to \(-7B/(2(7A+6a))\), so this is a finite check. The supplementary program \texttt{prime\_multiples.py} performs all these steps in exact rational arithmetic. No gap of positive length survives. The only remaining gaps are the isolated directions counted below.
+
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Ratio & Basis cases & Intervals left & Isolated directions \\
+\midrule
+\(1/2\) & 4 & 0 & 6 \\
+\(2/3\) & 8 & 0 & 4 \\
+\(3/4\) & 10 & 0 & 17 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{The isolated directions.} An isolated rational direction \(z=e/f\) in lowest terms forces \(U=\pm(e,f)\), because \(U\) is primitive, and hence \(p=F(e,f)/a\). Each isolated direction can therefore occur for at most one value of \(p\). The integer values obtained are \(1,2,5,10,15,30\) for the first ratio and \(1,2,3,6\) for the second. For the third they are \(1,3,4,5,12,15,20,57,95,228,380,684,1140,3420\). The only primes in these lists are 2, 3 and 5. This settles every direction for every \(p>17\).
+
+\textbf{The primes up to 17.} For the primes \(2,3,5,7,11,13,17\) a direct search gives reversals at the populations \(18,18,45,84,33,78,51\) respectively, so the multipliers are \(9,6,9,12,3,6,3\).
+
+\textbf{Primitivity.} Finally divide all six rooms by their greatest common divisor. The result is a primitive reversal. If the divisor were divisible by \(p\), the new population would divide \(m\le12\). This is impossible, because the smallest reversible population is 18. The primitive population is therefore still a multiple of \(p\), with multiplier at most \(M\). This completes the proof.
+
+\section{Prime populations admitting many reversible pairs}\label{app-b}
+
+Let \(R(p)\) count the unordered pairs of \textbf{distinct slip numbers} that occur in both orders at population \(p\). This appendix shows that for every fixed positive integer \(k\),
+
+\[
+\lim_{X\to\infty}
+\frac{\#\{p\le X:\ p\text{ prime and }R(p)\ge k\}}{\pi(X)}=1.
+\]
+
+In particular, the primes that are not reversible have relative density zero among the primes.
+
+\textbf{Plan of the proof.} A prime cannot inherit a reversal from a smaller population by scaling, so the reversals must be produced at the prime itself. We use the room formulas of Appendix A and vary the opening ratio \(r/d\).
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  For each selected ratio we count prime ideals that give a reversal. The prime ideal theorem with equidistribution gives the mean number \(\mu_i\) of qualifying ideals per rational prime. At most two ideals can qualify at the same prime.
+\item
+  The central estimate bounds how often two different ratios reach the same prime. The bound is close to what independence would give.
+\item
+  We select many ratios whose discriminants share few prime factors, so that the bound in step 2 is useful for most pairs.
+\item
+  A variance computation then shows that almost every prime is reached by many ratios, and distinct ratios give distinct pairs of slips up to a bounded multiplicity.
+\end{enumerate}
+
+The argument first fixes a finite collection of ratios and lets the primes tend to infinity. For this reason it gives no largest exceptional prime and decides no individual prime.
+
+\subsection{One room ratio and its prime populations}\label{one-room-ratio-and-its-prime-populations}
+
+\textbf{The quadratic field of a ratio.} Take coprime odd \(r,d\) with \(1/4<r/d<1/3\). Set \(A=d^2-r^2,\ B=rd\) and
+
+\[
+D=B^2+4A^2=4r^4-7r^2d^2+4d^4.
+\]
+
+We use only ratios for which \(D\) is squarefree. Since \(D\equiv1\bmod 8\), it is then the discriminant of the field \(K=\mathbb Q(\sqrt D)\). Write \(\omega=(-B+\sqrt D)/2\). The full ring of integers is \(\mathbb Z[\omega]\), and \(I=A\mathbb Z+\omega\mathbb Z\) is an ideal of norm \(A\). The population form of Appendix A is the norm form of this ideal:
+
+\[
+\frac{N(Ay+\omega x)}{A}=A(y^2-x^2)-Bxy=F(x,y).
+\]
+
+For \(\alpha=Ay+\omega x\) of positive norm, \(F(x,y)=p\) therefore holds exactly when the principal ideal generated by \(\alpha\) is the product of \(I\) and a prime ideal of norm \(p\).
+
+\textbf{A sector in which the rooms are positive.} The raw rooms of Appendix A are positive, with different slips, whenever the slope \(x/y\) is small and positive. One closed interval of positive slopes works for all ratios with \(1/4\le r/d\le1/3\) at once. To see this, put \(s=r/d\). At slope zero the two first slips, divided by \(d^4y^4\), are \(s(1-s)^2\) and zero. The two rooms that vanish at slope zero have positive first derivatives in the slope, after division by \(d^2y^2\). The other four rooms are positive at slope zero. Since \(s\) ranges over a compact interval, one slope interval serves for all \(s\).
+
+\textbf{Measuring direction by an angle.} For \(\alpha=Ay+\omega x\) with both real embeddings \(\alpha_+,\alpha_-\) positive, set \(\theta(\alpha)=\frac12\log(\alpha_+/\alpha_-)\). As a function of the slope \(x/y\), it has a positive derivative that is continuous in \(s\) and \(x/y\) and does not depend on \(d\) for fixed \(s\). The slope interval therefore corresponds to an interval of \(\theta\), which we call the \emph{sector}. Shorten the slope interval so that the length \(L_i\) of the sector, for each ratio \(i=(r,d)\), lies between a fixed positive constant and \(1/4\).
+
+Write \(h_i^+\) for the narrow class number, and \(T_i\) for the logarithm of the least totally positive unit greater than one. Multiplying \(\alpha\) by this unit leaves the ideal unchanged and adds \(T_i\) to \(\theta\), so \(T_i\) is the period of the angle. It exceeds \(1/4\), since that unit has norm one and integral trace at least three. A sector of length at most \(1/4\) therefore contains at most one totally positive generator of any ideal.
+
+\textbf{The count attached to one ratio.} Let \(Y_i(p)\) be the number of prime ideals \(\mathfrak p\) of norm \(p\) for which \(I\mathfrak p\) has a totally positive generator in the sector. Each ideal has at most one such generator and there are at most two prime ideals of norm \(p\), so \(0\le Y_i\le2\). Each generator gives positive integer rooms at population exactly \(p\), that is, a reversal at \(p\) with opening ratio \(r/d\).
+
+\textbf{Equidistribution of prime ideals.} Throughout this proof \(\mathbb E\) means the limiting unweighted average over rational primes. In any fixed totally real field, prime ideals are equidistributed among the narrow ideal classes. Within a class they are equidistributed in the torus formed by the logarithms of the positive embeddings modulo the positive units and the common scaling direction. This follows from Mitsui's theorem for prime elements of an ideal. In detail, within a fundamental domain for the logarithms, restrict the norm to a fixed annulus and dilate. In logarithmic coordinates the volume is a constant times the norm differential times Haar measure in the angular coordinates. Approximation by boxes and partial summation give the unweighted statement. Prime ideals of higher residue degree number \(O_K(\sqrt X)\) up to norm \(X\). A count of degree-one prime ideals divided by \(\pi(X)\) therefore has the same normalization as the average of their multiplicities over rational primes. \href{https://arxiv.org/pdf/2209.11816\#page=10}{Kai, Theorem 3.1.1}
+
+\textbf{The mean number of qualifying ideals per prime.} In particular,
+
+\[
+\mu_i=\mathbb E Y_i=\frac{L_i}{h_i^+T_i}
+\gg \frac{1}{H^2\log H}\qquad(H<d\le2H).
+\]
+
+The equality expresses that a proportion \(1/h_i^+\) of prime ideals lie in the required class and a proportion \(L_i/T_i\) of those have their generator in the sector. For the lower bound, the class number formula for real quadratic fields gives \(h_i^+T_i=\sqrt D\,L(1,\chi_D)\), where \(\chi_D\) is the quadratic character of discriminant \(D\). Indeed \(h_i^+T_i\) is twice the ordinary class number times the ordinary regulator, whether or not there is a unit of norm \(-1\). Summing the character series up to \(D\) and bounding the tail by partial summation, using periodicity, gives \(L(1,\chi_D)\ll\log D\). Finally \(D\asymp H^4\). \href{https://math.mit.edu/classes/18.785/2019fa/LectureNotes19.pdf\#page=8}{Analytic class number formula, Theorem 19.12}
+
+\subsection{How much two room ratios can overlap}\label{how-much-two-room-ratios-can-overlap}
+
+For two ratios with different squarefree discriminants \(D_i,D_j\), write \(\nu(m)\) for the number of distinct primes dividing \(m\). We claim that
+
+\[
+\mathbb E(Y_iY_j)\ \le\ \mu_i\mu_j\,2^{\nu(\gcd(D_i,D_j))}. \tag{1}
+\]
+
+If the two ratios reached primes independently, the left side would equal \(\mu_i\mu_j\). The claim says that the true value exceeds this by at most a factor determined by the primes that the two discriminants share. When the discriminants are coprime the factor is one.
+
+\textbf{Step 1: pairs of prime ideals live in the biquadratic field.} Let \(E=K_iK_j\). Apart from ramified primes, an ordered pair of degree-one primes over the same \(p\), one in each quadratic field, corresponds to one degree-one prime of \(E\), by taking its two relative norms. On narrow class groups these norms give a homomorphism
+
+\[
+\Phi:\mathrm{Cl}^+(E)\to\mathrm{Cl}^+(K_i)\times\mathrm{Cl}^+(K_j).
+\]
+
+The product \(Y_iY_j\) requires a prescribed pair of classes. The proportion of primes of \(E\) mapping to that pair is zero if the pair is outside the image of \(\Phi\), and \(1/|\operatorname{im}\Phi|\) otherwise.
+
+\textbf{Step 2: the two angles are independent.} Within any one class of \(E\) the two angular coordinates are jointly uniform. Indeed the two norm maps on logarithmic embeddings give independent contrasts of the four coordinates, one summing by the first quadratic embedding and one by the second. After quotienting by the common scalar and by the positive units, this is a surjective homomorphism of the real logarithmic torus onto the product of the two angular circles. Surjectivity follows from rank two on real tangent spaces, and the image of Haar measure is product Haar measure. The choices of class representatives only translate these angles.
+
+Steps 1 and 2 give \(\mathbb E(Y_iY_j)\le\mu_i\mu_j\cdot h_i^+h_j^+/|\operatorname{im}\Phi|\). The last factor is the index of the image of \(\Phi\), and it remains to bound this index.
+
+\textbf{Step 3: the index is the degree of a common field.} Let \(H_i,H_j\) be the narrow Hilbert class fields. Artin reciprocity identifies \(\operatorname{im}\Phi\) with \(\mathrm{Gal}(H_iH_j/E)\). Indeed this compositum is abelian and unramified at finite primes over \(E\), and the restriction of its Artin symbols to the two fields agrees with the two ideal norms. Taking degrees shows that the index of the image is \([H_i\cap H_j:\mathbb Q]\). \href{https://www.jmilne.org/math/CourseNotes/CFTc.pdf}{Milne, global reciprocity and the class field correspondence}
+
+\textbf{Step 4: the common field is abelian over \(\mathbb Q\).} Each \(H_i/\mathbb Q\) is Galois. Conjugation acts by inversion on the narrow class group, because \(\mathfrak a\bar{\mathfrak a}\) has a positive rational generator. Inertia at any prime dividing \(D_i\) supplies an order-two lift of the quadratic involution, since \(H_i/K_i\) is unramified there. Thus the Galois group is generalized dihedral. In a nonabelian quotient of such a group, the kernel must lie in the class group. Indeed, killing any element outside the class group makes every class equal to its inverse, and the quotient becomes abelian. If the common field \(H_i\cap H_j\) had a nonabelian Galois group, it would therefore contain both \(K_i\) and \(K_j\). Each of their ramified primes would divide both discriminants, which forces the two squarefree discriminants to be equal.
+
+\textbf{Step 5: counting the characters of the common field.} The common field is consequently an elementary abelian two-extension of \(\mathbb Q\). It is unramified at all finite primes outside \(\gcd(D_i,D_j)\), including at 2. Its quadratic subfields have odd fundamental discriminants supported on the primes of this gcd. For each unsigned squarefree divisor, at most one sign gives an odd fundamental discriminant. Including the trivial character, this gives at most \(2^{\nu(\gcd(D_i,D_j))}\) characters. This bounds the degree of the common field, hence the index of \(\operatorname{im}\Phi\), and proves (1).
+
+\subsection{Choosing many ratios with little overlap}\label{choosing-many-ratios-with-little-overlap}
+
+Estimate (1) is useful when most pairs of selected discriminants share no prime factor, or share only large ones. This subsection selects such ratios.
+
+Fix a large \(W\). At each scale \(H=10^j\), for all sufficiently large \(j\) depending on \(W\), we can keep at least
+
+\[
+cH^2/(\log W)^8 \tag{2}
+\]
+
+different ratios as above, with \(H<d\le2H\). Their discriminants are squarefree, have no prime factor at most \(W\), and satisfy \(\sum_{\ell\mid D}1/\ell\le W^{-1/2}\), where \(\ell\) ranges over primes. We keep just one ratio per discriminant. The discriminant intervals at distinct scales are disjoint, since \(r/d\in[1/4,1/3]\) and \(H<d\le2H\).
+
+\textbf{No small prime factors.} Among all pairs \((r,d)\) in that region, requiring odd coordinates and avoiding \(D\equiv0\bmod\ell\) for \(\ell\le W\) leaves \(\gg H^2/(\log W)^8\) pairs, for fixed \(W\) and sufficiently large \(H\). This follows by counting residue classes and applying the Chinese remainder theorem. For odd \(\ell\) there are at most \(1+4(\ell-1)\) excluded residues out of \(\ell^2\), and every small odd prime has an allowed residue, for example \((0,1)\). The lower bound follows from Mertens' product formula. Removing pairs with a common prime factor greater than \(W\) costs \(O(H^2/W)\).
+
+\textbf{Squarefree discriminants.} For primitive pairs, each congruence \(r\equiv z d\bmod m\) contains \(O(1+H^2/m)\) pairs in the region. To see this, sort the pairs on the congruence by slope. Each two successive vectors span a triangle with the origin of area at least \(m/2\), since their nonzero determinant is a multiple of \(m\). These triangles have disjoint interiors in a square of side \(2H\). For a prime \(\ell>W\), the condition \(\ell^2\mid D\) lies on at most four such lines modulo \(\ell^2\). The denominator is a unit at \(\ell\), and the quartic \(4t^4-7t^2+4\) has discriminant \(57600\), so its roots at \(\ell>5\) lift uniquely. Summing up to \(\ell\ll H^2\) removes \(O(H^2/W+H^2/\log H)\) pairs.
+
+\textbf{Few large prime factors.} The same bound for lines modulo \(\ell\), summed with weight \(1/\ell\) up to \(\ell\ll H^4\), gives
+
+\[
+\sum_{\text{primitive pairs}}\ \sum_{\substack{\ell\mid D\\\ell>W}}\frac1\ell
+\ll H^2/W+\log\log H.
+\]
+
+Markov's inequality removes the pairs whose inner sum exceeds \(W^{-1/2}\) at a cost \(O(H^2/\sqrt W+\sqrt W\log\log H)\).
+
+\textbf{One ratio per discriminant.} Finally apply Stewart and Xiao's Lemma 2.4 to the fixed binary quartic \(G(r,d)=4r^4-7r^2d^2+4d^4\). It has distinct roots and no real projective zero, as \(G=(rd)^2+4(d^2-r^2)^2\). Among pairs with \(0<G\ll H^4\), only \(O_\epsilon(H^{3/2+\epsilon})\) represent a value in more than one orbit of the rational automorphism group. The group itself has bounded order, since it permutes four distinct projective roots and its scalar kernel consists of \(\pm1\). Discarding the exceptional pairs and selecting one pair per remaining value retains (2). All constants in (2) are independent of \(W\). We take \(W\) large before increasing \(H\). \href{https://arxiv.org/pdf/1605.03427\#page=10}{Stewart and Xiao, Lemma 2.4 and equation (1.9)}
+
+\textbf{The total excess over independence.} For a retained \(i\) of scale \(H\) and a scale \(S\ge H\), sum the excess in (1) over the retained \(j\) at scale \(S\), omitting \(i\). Each squarefree divisor \(m>1\) of the common discriminant factors contributes once. The condition \(m\mid D_j\) lies on at most \(4^{\nu(m)}\) lines modulo \(m\), by the Chinese remainder theorem. Hence this sum of excess factors is at most
+
+\[
+\begin{aligned}
+\sum_{j\ne i\text{ at }S}\bigl(2^{\nu(\gcd(D_i,D_j))}-1\bigr)
+&\ll S^2\left(\prod_{\ell\mid D_i}(1+4/\ell)-1\right)+5^{\nu(D_i)}\\
+&\ll S^2/\sqrt W .
+\end{aligned} \tag{3}
+\]
+
+The product is at most \(\exp(4/\sqrt W)\). Also \(5^{\nu(D_i)}\ll D_i^{1/4}\ll H\), by absorbing the finitely many primes with \(\ell^{1/4}<5\) in the implied constant. Increasing the starting scale in terms of \(W\) absorbs this last term. Dividing (3) by the number of retained ratios at scale \(S\) gives an average excess \(O((\log W)^8/\sqrt W)\), which is small when \(W\) is large.
+
+\subsection{Counting distinct slips}\label{counting-distinct-slips}
+
+\textbf{A weighted count of ratios.} Take finitely many successive retained scales. Give each ratio at scale \(H\) the weight \(a_i=1/(H^2\log H)\), let \(M=\sum_i a_i\), and set
+
+\[
+Z(p)=\sum_i a_iY_i(p)/\mu_i .
+\]
+
+Then \(\mathbb E Z=M\), and \(a_i/\mu_i\) is bounded by an absolute constant \(C\). By (2), each scale contributes at least a constant times \(1/((\log W)^8\log H)\) to \(M\). Since \(\sum_j1/\log(10^j)\) diverges, \(M\) grows without bound as scales are added, for any fixed sufficiently large \(W\).
+
+\textbf{The variance.} On the diagonal \(Y_i^2\le2Y_i\). Off the diagonal, order the pairs by scale, apply (1) and (3), and use that all ratios at one scale have equal weight. This gives
+
+\[
+\mathbb E (Z-M)^2 \ll M+M^2(\log W)^8/\sqrt W .
+\]
+
+\textbf{From ratios to pairs of slips.} One unordered pair of slip numbers permits at most two histories in each order. Indeed its second slip fixes the merged size \(s\) of the opening rooms up to \(s\leftrightarrow p-s\), and the first slip then fixes the unordered split of \(s\). There are at most four pairs of histories, each with at most four possible opening ratios across both orders. Each ratio contributes at most \(2C\) to \(Z\). Thus \(Z(p)\le32C R(p)\).
+
+\textbf{Conclusion.} A prime with \(R(p)<k\) has \(Z(p)<32Ck\). For \(M>32Ck\), Chebyshev's inequality bounds the upper relative density of such primes by the variance bound divided by \((M-32Ck)^2\). First let the bound on the primes tend to infinity with the finite collection of fields fixed. Then add scales so that \(M\) increases, and finally let \(W\) increase. The bound tends to zero, which proves the claim. No estimate for primes that is uniform in the growing fields is needed. The order of these limits is also the reason why the argument does not decide a single prescribed prime.
+
+\textbf{Two consequences.} Both hold for every fixed \(k\). First, the proportion tends to one within every fixed coprime arithmetic progression of primes, since such a progression contains a positive proportion of all primes. Second, it tends to one among all positive integer populations. Indeed the primes admitting \(k\) pairs have divergent reciprocal sum, and scaling a reversal at any of those primes preserves all \(k\) distinct pairs. For any finite subset \(S\) of these primes, the density of integers divisible by none of them is \(\prod_{p\in S}(1-1/p)\). These products tend to zero as \(S\) increases.
+
+\section{Common divisors, ratio counts and the prime-ideal estimate}\label{app-c}
+
+This appendix collects three tools for the bound on the exceptional set in Appendix D.
+
+\begin{itemize}
+\tightlist
+\item
+  Appendix B used only raw rooms whose total \(F(x,y)\) is exactly the prime \(p\). Many reversals at \(p\) come instead from raw rooms with total \(gp\), where \(g>1\) is a common divisor of the six rooms. The first subsection computes \(g\) exactly and shows how to count these reversals as well.
+\item
+  The second subsection bounds the number of ways in which one prime can be reached with one fixed opening ratio.
+\item
+  In Appendix B the quadratic fields were fixed while the primes tended to infinity. In Appendix D the fields grow with the range of primes, so the prime ideal theorem is needed with an error term that is uniform in the field. The third subsection provides it.
+\end{itemize}
+
+\subsection{Dividing the six room sizes}\label{dividing-the-six-room-sizes}
+
+Take the room formulas of Appendix A with coprime positive \(r,d\) and coprime positive \(x,y\). Assume \(r\ne d\) and that all six raw rooms have the same strict sign. The greatest common divisor of the six raw rooms is exactly
+
+\[
+g=\gcd(r,y-x)\,\gcd(d-r,x)\,\gcd(r^2+rd-d^2,\,dx-ry).
+\]
+
+All gcds are taken nonnegative. We call \(g\) the \emph{content}. The least population with a reversal of that shape is \(|F|/g\). The content matters when \(F\) is a large composite number and division by \(g\) gives the prescribed prime.
+
+\textbf{Proof of the formula.} The gcd of the six rooms equals \(\gcd(F,H,K)\), since the rooms and their sums supply \(rK,dK,xH,yH\). We compute this gcd one prime at a time.
+
+No prime dividing \(dy\) divides it. If a prime divides just \(d\) or just \(y\), at least one of \(H,K\) is not divisible by it. If it divides both, \(F\) is not divisible by it.
+
+At any other prime, work with \(s=r/d\) and \(t=x/y\). Up to factors that are units at this prime, \(H\) and \(K\) become \(P=1-s^2-t\) and \(Q=1-s-t^2\), and \(dF=ryH+(d^2-r^2)K\). Modulo \(P\) the polynomial \(Q\) equals \(-s(s-1)(s^2+s-1)\). The local gcd is therefore the gcd of \(P\) with that product. The three factors \(s\), \(s-1\) and \(s^2+s-1\) are pairwise coprime locally. At a prime dividing \(s\), reduce \(P\) modulo \(s\) to \(1-t\). At a prime dividing \(s-1\), reduce it to \(-t\). Modulo \(s^2+s-1\), it is \(s-t\). These three cases give exactly the three stated gcds, including their prime-power exponents. At primes dividing \(dy\), the three displayed gcds are units as well.
+
+In particular \(g\) divides \(\lvert r(d-r)(r^2+rd-d^2)\rvert\), and \(d^2x\equiv(d^2-r^2)y\bmod g\).
+
+\textbf{Counting the reversals with a given content.} Let \(g\) be a squarefree divisor of \(\lvert r(d-r)(r^2+rd-d^2)\rvert\) all of whose prime factors exceed five. Choose \(h\bmod g\) by \(d^2h\equiv A\bmod g\) and put
+
+\[
+ I(g)=\{Ay+\omega x:\ x\equiv h y\bmod g\}\subset I .
+\]
+
+Here \(I\) and \(\omega\) are as in Appendix B. The set \(I(g)\) is an ideal of norm \(Ag\). To check this, note first that \(A-Bh-Ah^2\equiv0\bmod g\). Indeed, at a prime \(q\) dividing the first, second or third factor above, \(h\) is respectively \(1,0,r/d\bmod q\), and substitution verifies the congruence. Multiplication by \(\omega\) sends the coordinates \((y,x)\) to \((Ax,Ay-Bx)\), which preserves the sublattice. Its index in \(I\) is \(g\).
+
+Now take a degree-one prime ideal \(\mathfrak p\) of norm \(p\) for which \(I(g)\mathfrak p\) has a totally positive generator in the same angular interval as before. This generator gives \(F(x,y)=gp\). The congruence defining \(I(g)\) makes every raw room divisible by \(g\), by the \hyperref[app-c]{content formula (Appendix C)}. Except at the finitely many \(p\mid g\), the integer \(gp\) is squarefree, and hence \(x,y\) are coprime. Dividing the rooms by \(g\) gives a reversal at exactly \(p\).
+
+The correspondence loses nothing. For a given reversal with its two histories in a given order, the two reduced opening ratios recover \(x,y,r,d\). Then \(g=F/p\) and the prime ideal are uniquely determined.
+
+\subsection{A uniform bound on the number of marks}\label{a-uniform-bound-on-the-number-of-marks}
+
+A reversal has four opening rooms, two in each history. Dividing an opening room by the combined opening rooms of the other history gives a ratio, so a reversal has four such ratios, two attached to each history. To \emph{mark} a reversal means to choose one of them. This subsection shows that a fixed ratio \(s=r/d\) can be the mark of only boundedly many reversals at one prime.
+
+Fix an opening ratio \(s=r/d=a/(u+v)\) in the positive sector of Appendix B at a prime \(p\), and write \(t=u/(a+b)\) for a ratio attached to the other history.
+
+\textbf{At most two residues for \(t\).} In \(\mathbb F_p\) one has \(s-1/s=c/w\) and \(t-1/t=w/c\). Indeed \(a=s(p-w)\) and \(b=w/s\), so that \(a+b=p-c\) gives the first identity modulo \(p\), and the second follows by exchanging the histories. Given \(s\), the residue of \(t\) therefore satisfies a quadratic equation modulo \(p\), and there are at most two possibilities.
+
+\textbf{A short ratio in each history.} In each history at least one of the two ratios has height less than \(\sqrt p\). For the first history write \(a=rh\), \(u+v=dh\), \(b=dj\), \(w=rj\), so that \(p=dh+rj\) and \(c=(d-r)(h-j)>0\). The two ratios are \(r/d\) and \(b/(u+v)=j/h\). If \(d>r\), their heights before reduction multiply to \(dh<p\). If \(r>d\), they multiply to \(rj<p\). The same argument applies to the other history.
+
+A residue modulo \(p\) has at most one representation as a positive reduced fraction with both entries less than \(\sqrt p\), since for two such fractions the cross-difference would be a multiple of \(p\) of absolute value smaller than \(p\). Thus for fixed \(s\), a short ratio \(t\) in the other history can be chosen in at most two ways.
+
+\textbf{Two ratios determine the reversal.} Put \(P=a+b\) and \(Q=u+v\). The equations of a reversal become the linear system
+
+\[
+ sP+(1-s^2)Q=p,\qquad (1-t^2)P+tQ=p .
+\]
+
+If its determinant vanished, consistency would force \(t=1-s^2\) and \(s=1-t^2\), which gives \((s-t)(s+t-1)=0\). The first alternative gives the equation \(s^2+s=1\), which has no rational solution, and the second forces a zero parameter. Thus \(P\) and \(Q\), and with them all six rooms, are determined by \(s\), \(t\) and \(p\).
+
+\textbf{The bound.} Allowing either opening room in the other history gives at most four ordered contributions for fixed \(s\), and in particular at most eight. In the prime-ideal counts used here \(F=gp\) is squarefree, so the marked slope \(x/y\) determines its coprime positive coordinates and then \(g\) and the prime ideal. This is the diagonal bound used in Appendix D.
+
+\subsection{Prime-ideal sums and angular cutoff}\label{prime-ideal-sums-and-angular-cutoff}
+
+This subsection proves a prime ideal theorem with a strong error term, valid uniformly for the fields and characters that occur in Appendix D. The danger in such a statement is a possible exceptional real zero of one of the \(L\)-functions involved. It is removed by keeping one suitably chosen prime out of every selected discriminant.
+
+On a dyadic interval \(X\le p\le 2X\) set \(U=(\log X)^{1/4}\). We give the argument for a single field and for products over two fields. Appendix D uses it in bounded degree depending on a fixed integer \(k\).
+
+\textbf{The fields and characters.} The fields \(K\) in the moments are either one of the real quadratic fields selected in Appendix D or a compositum of two distinct ones. Their degrees are at most four and \(\log |d_K|=O(U)\), by the discriminant formula for biquadratic fields. All their finite ramification lies over the prime divisors of the selected discriminants. The Hecke characters used below are unramified at every finite place, trivial on the positive scalar reals, and have archimedean exponents bounded by \(\exp(21U)\) up to an absolute factor. In particular the logarithms of their analytic conductors are \(O(U)\).
+
+\textbf{The standard zero-free region.} For such a character \(\psi\), the standard zero-free region is
+
+\[
+ \Re s\ge1-\frac{c}{U+\log(3+\lvert\Im s\rvert)}
+\]
+
+apart from at most one real zero, which is possible only for \(\psi^2=1\). The constant can be taken absolute here because the degrees are bounded. This is the degree-one case of Harcos and Thorner's Theorem 1.6 with the trivial representation. Their two-character statement (1.12) over \(\mathbb Q\) also shows that among primitive quadratic Dirichlet characters of conductor \(\le\exp(C_0U)\), at most one has a zero above \(1-c_0/U\), for a sufficiently small constant \(c_0>0\) depending on the fixed \(C_0\). \href{https://arxiv.org/pdf/2508.10844\#page=4}{Harcos and Thorner, Theorem 1.6}
+
+\textbf{Removing a possible exceptional zero.} If this exceptional Dirichlet character exists, take \(\ell_*\) to be any prime ramified in its quadratic field, and exclude \(\ell_*\) from every discriminant as described in Appendix D. We show that no real zero close to 1 can then occur.
+
+For a nontrivial real \(\psi\), its class field \(L/K\) is quadratic and unramified at all finite places. A real zero of \(L(s,\psi)\) is a zero of \(\zeta_L(s)=\zeta_K(s)L(s,\psi)\). For trivial \(\psi\) take \(L=K\). In both cases \(L\) is almost normal over \(\mathbb Q\), meaning that it is reached by a tower of normal extensions. It has degree at most eight and \(\log |d_L|=O(U)\). Its normal closure is solvable, since over the abelian field \(K\) that closure is a compositum of quadratic extensions.
+
+The Stark zero descent in Wong's Theorem 2.2 implies that any real zero closer than \(c_1/U\) to 1 descends to a quadratic subfield of \(L\). The rational zeta function has no real zero in this interval, so such a zero is a zero of a quadratic Dirichlet \(L\)-function. Take \(C_0\) large enough to cover the discriminants of all such subfields, and decrease \(c_1\) if needed. The subfield would have to be the excluded one, yet \(L/\mathbb Q\) is unramified at \(\ell_*\). If there was no exceptional Dirichlet character, the same possibility is excluded directly.
+
+Consequently all the required \(L\)-functions have a zero-free strip \(\Re s>1-c_2/U^2\) up to height \(\exp(U^2)\). \href{https://www.math.nsysu.edu.tw/~pjwong/stuff/StarkGBS.pdf\#page=5}{Wong, Theorem 2.2 and proof}
+
+\textbf{The prime average.} Fix a nonnegative smooth \(w\) supported in \((1/2,3)\) and bounded below by one on \([1,2]\). Write \(\widehat w\) for its Mellin transform. Uniformly for the allowed fields and characters,
+
+\[
+ \sum_{\mathfrak p:\ f(\mathfrak p/\mathbb Q)=1}
+  \psi(\mathfrak p)\log N\mathfrak p\,w(N\mathfrak p/X)
+ =\mathbf 1_{\psi=1}X\widehat w(1)+O(Xe^{-c_3 U^2}).
+\]
+
+In words, a nontrivial character has no main term, and the error is smaller than any fixed power of \(\log X\), since \(U^2=(\log X)^{1/2}\).
+
+The proof uses the smoothed explicit formula, in which each nontrivial zero \(\rho\) contributes \(X^\rho\widehat w(\rho)\). The number of zeros per unit interval at height \(t\) is \(O(U+\log(3+\lvert t\rvert))\), by the completed logarithmic derivative at \(2+it\), Stirling's formula, and the absolutely convergent Euler product there. The fixed test function has \(\widehat w(\rho)\ll(1+\lvert\Im\rho\rvert)^{-4}\) in the critical strip. Below height \(\exp(U^2)\) use the zero-free strip, which gives \(X^{\Re\rho}\le X\exp(-c_2U^2)\). The tail above that height is smaller by Mellin decay. The gamma terms are bounded by the same conductor and degree bounds, and prime powers and higher residue degrees contribute \(O(\sqrt X(\log X)^2)\). The same argument gives the normalization \(X\widehat w(1)+O(Xe^{-c_3 U^2})\) for the rational-prime weights. \href{https://doi.org/10.1090/coll/053}{Iwaniec and Kowalski, \emph{Analytic Number Theory}, §§5.3--5.6 and 5.10}
+
+\textbf{From sectors to characters.} The counts in Appendix D involve the condition that a generator lies in a sector. This condition has to be expressed through Hecke characters. Replace each sector indicator by a translate of a fixed nonnegative smooth bump bounded by one, of fixed positive integral, supported inside the sector. This is possible because the angular lengths have a fixed lower bound. Periodize the bump on the circle of period \(T_i\). Its Fourier coefficient at \(b\in\mathbb Z\) is \(O_A(T_i^{-1}(1+|b|/T_i)^{-A})\), so the total absolute coefficient sum is bounded uniformly, and the tail past \(|b|/T_i=\exp(20U)\) is \(O(e^{-20U})\).
+
+A frequency on the totally positive principal ideals is \((\alpha)\mapsto\exp(2\pi i b\theta(\alpha)/T_i)\). Extend it to the ideal group, which is possible since the circle group is divisible. Project to the desired narrow class by averaging over the narrow class characters. This gives precisely the Hecke characters described above, unramified at the finite places, with sum of absolute coefficients \(O(1)\), including the class projection.
+
+For two fields, pull both characters back by the two ideal norms to the compositum. The product has the same conductor bounds. Two degree-one prime ideals over the same rational prime correspond to one degree-one prime ideal of the compositum. Ramified rational primes are below the support for large \(X\).
+
+\section{A logarithmic bound for the exceptional set}\label{app-d}
+
+Let \(\mathcal E\) be the set of positive integers that are not reversible. This appendix shows that for every fixed \(A>0\),
+
+\[
+ \#\{n\le X:n\in\mathcal E\}\ll_A \frac{X}{(\log X)^A}.
+\]
+
+\textbf{Plan of the proof.} Appendix B shows that the exceptional primes have density zero, but it gives no rate, because the collection of ratios there is fixed while the primes grow. To obtain a rate, three things change.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  The ratios are allowed to grow with the range \(X<p\le2X\) of primes. Their heights go up to \(\exp(U)\) with \(U=(\log X)^{1/4}\). The uniform prime ideal theorem of Appendix C applies in this range.
+\item
+  Each ratio is used with many contents \(g\), as in Appendix C, and not only with content one. This raises the proportion of primes that one ratio reaches.
+\item
+  A single variance bound of the kind used in Appendix B saves only the factor \((\log U)/U^{1/4}\). To do better, the ratios are divided into \(k\) groups, called colours, in such a way that no prime ramifies in the fields of two different colours. The colours then behave independently, and the \(k\) savings multiply. Since \(k\) is arbitrary, this gives every fixed power of \(\log X\).
+\end{enumerate}
+
+\textbf{A fact about the discriminants.} We retain the notation \(D=4r^4-7r^2d^2+4d^4\). For a prime \(\ell>5\), the congruence \(D(t,1)\equiv0\bmod\ell\) has four roots when both \(-1\) and \(15\) are squares modulo \(\ell\), and no root otherwise. Indeed \(D=(rd)^2+4(d^2-r^2)^2=[2(r^2+d^2)]^2-15r^2d^2\), and the four distinct roots, when they exist, are \((\pm\sqrt{-1}\pm\sqrt{15})/4\). By quadratic reciprocity the primes with four roots are those in the residue classes \(1,17,49,53\bmod60\).
+
+\subsection{Selecting discriminants with boundedly many prime factors}\label{selecting-discriminants-with-boundedly-many-prime-factors}
+
+Fix the number \(k\) of colours to be used at the end. On \(X<p\le2X\), put \(U=(\log X)^{1/4}\). Use the scales \(H=10^j\) with \(U/2\le\log H\le U\). At \textbf{each} scale we can keep \(\gg H^2/U\) distinct squarefree discriminants with all the following properties.
+
+\begin{itemize}
+\tightlist
+\item
+  Each is represented by a ratio in \(1/4<r/d<1/3,\ H<d\le2H\).
+\item
+  Every prime factor exceeds \(z=H^{1/B}\), for a sufficiently large fixed \(B\). There are at most \(R=5B\) such factors for sufficiently large \(H\).
+\item
+  The integer \(T=|r(d-r)(r^2+rd-d^2)|\) admits at least \(m=\lfloor U^{1/4}\rfloor\) squarefree divisors supported on primes greater than 5.
+\item
+  \(L(1,\chi_D)\ll\log U\). We may exclude any one prescribed ramified prime from every discriminant.
+\end{itemize}
+
+The second property keeps the number of ramified primes bounded, which the colouring needs. The third supplies \(m\) contents for each ratio. The fourth keeps the class number formula under control and allows the exceptional zero of Appendix C to be removed. The rest of this subsection proves that such a selection exists.
+
+\textbf{The sieve for large prime factors.} Restrict the coordinate pairs to \(r\equiv d\equiv1\bmod30\), a fixed positive fraction of the region. For \(\ell>5\) put \(G(r,d)=D\). The number of zeros of \(G\) modulo \(\ell\) is \(1+(\ell-1)\#\{t:G(t,1)=0\}\). Thus the sifting product through \(z\) is \(\asymp1/\log z\), by Mertens' theorem in the reduced classes modulo 60. For squarefree \(b\) coprime to 30, the error in counting the pairs with \(b\mid D\) is \(O(5^{\omega(b)}(H+b))\). Indeed each residue pair in the fixed polygon gives error \(O(H/b+1)\), and there are at most \(5^{\omega(b)}b\) such pairs. The sum of the errors through \(H^{1/3}\) is \(H^{4/3+o(1)}\). The fundamental lemma of the sieve with this level gives at least \(cBH^2/\log H\) pairs with all prime factors above \(z\), with \(c>0\) independent of sufficiently large fixed \(B\). Its sieve parameter is \(B/3\), and the local products satisfy the dimension-one condition by the same fixed-modulus prime number theorem. \href{https://www.impan.pl/shop/publication/transaction/download/product/102606?download.pdf=}{Iwaniec, \emph{Rosser's sieve}, fundamental lemma}
+
+\textbf{Squarefree values, one ratio per value.} A common coordinate factor greater than \(z\) costs \(O(H^2/z)\). For primitive pairs and each \(\ell>z\), the condition \(\ell^2\mid D\) gives at most four slope lines modulo \(\ell^2\), by simple-root lifting. Each line contains \(O(1+H^2/\ell^2)\) primitive pairs, by the determinant area argument in the \hyperref[app-b]{original selection (Appendix B)}. Summing through \(\ell\ll H^2\) costs \(O(H^2/z+H^2/\log H)\), with constants independent of \(B\). Choose \(B\) large enough to absorb this cost. Excluding one extra prime \(\ell_*>z\) costs \(O(1+H^2/\ell_*)\). Repeated representations outside the finite rational automorphism group cost \(O(H^{3/2+1/8})\) as in the original selection. The scales have disjoint value intervals. \href{https://arxiv.org/pdf/1605.03427\#page=10}{Stewart and Xiao, Lemma 2.4 and (1.9)}
+
+\textbf{Enough contents.} Write \(\omega_{>5}\) for the number of distinct prime factors above 5. Over the entire coordinate region one has
+
+\[
+          \sum_{r,d}2^{-\omega_{>5}(T)}\ll H^2(\log H)^{-3/2+o(1)}.
+\]
+
+To see this, count only primes \(\ell\le y=H^{1/(\log\log H)^2}\) on the left, which increases it. For \(\ell>5\) the factors of \(T\) give \(3+(5/\ell)\) distinct projective roots, including those of both linear factors. The local probability \(\delta_\ell\) of divisibility is therefore \([1+(\ell-1)(3+(5/\ell))]/\ell^2\). The product of the means \(1-\delta_\ell/2\) is \((\log H)^{-3/2+o(1)}\). An even Bonferroni truncation of \(\prod(1-\tfrac12{\bf1}_{\ell\mid T})\) at order \(2s\) between \(100\log\log H\) and \(100\log\log H+2\) is an upper bound. The moduli in it are at most \(y^{2s}=H^{o(1)}\), hence the same residue count as above gives total error \(H^{1+o(1)}\). For the product of the local means the truncation error is at most \((e\sum\delta_\ell/(2(2s+1)))^{2s+1}\ll(\log H)^{-5}\). This proves the bound.
+
+A pair for which \(T\) has few prime factors above 5 makes a large contribution to this sum. Pairs with fewer than \(m\) available divisors consequently cost \(O(H^2 U^{-5/4+o(1)})=o(H^2/U)\). This saving matters after the rough-discriminant sieve, which leaves only about \(H^2/U\) pairs.
+
+\textbf{The size of \(L(1,\chi_D)\).} Finally, apart from \(O(H)\) exceptional distinct conductors, the short Euler product and Mertens' upper bound give \(L(1,\chi_D)\ll\log\log H\). \href{https://dms.umontreal.ca/~koukoulo/documents/publications/bps.pdf\#page=6}{Chandee, David, Koukoulopoulos and Smith, Lemma 3.3}
+
+\subsection{Separating the ramified primes}\label{separating-the-ramified-primes}
+
+\textbf{Colouring.} Colour each prime dividing a selected discriminant independently and uniformly with one of \(k\) colours. Retain a ratio for colour \(c\) if every prime in its discriminant has colour \(c\). Its chance of retention for that colour is at least \(k^{-R}\).
+
+We need many retained ratios in every colour at every scale. At a given scale put \(N=\#\{D\}\). Two retention indicators are independent if their discriminants are coprime. Each discriminant shares a factor with at most \(O_R(1+H^2/z)\) others, by the four slope lines at each of its at most \(R\) factors. The variance of the retained count is \(O_R(N(1+H^2/z))\). Since \(N\gg H^2/U\), Chebyshev's inequality and a union bound over the \(k\) colours and \(O(U)\) scales leave a colouring with \(\gg_k H^2/U\) ratios in \textbf{every} colour at \textbf{every} scale. Fix such a colouring. Fields of different colours then ramify at disjoint sets of finite primes.
+
+\textbf{The count attached to one ratio.} For one retained ratio \(i\), sum the \hyperref[app-c]{positive prime-ideal counts for the \(m\) contents (Appendix C)}. Weight each count by a smooth angular bump between zero and one, supported inside its admissible interval, whose integral is bounded above and below by fixed positive constants. Call this sum \(Y_i(p)\) and its class-and-angle mean \(\mu_i\). We have
+
+\[
+      \mu_i\gg \frac{m}{H^2\log U},\qquad 0\le Y_i(p)\le 8
+\]
+
+on the support \(X/2<p<3X\) for large \(X\). The first inequality is the quadratic class number formula. The second follows from the bound on the number of marks in Appendix C. Each nonzero term specifies a reversal with its histories in a given order and a choice of ratio in the other history, and these determine its coprime slope, its content and its prime ideal.
+
+\textbf{A nonnegative polynomial for each colour.} Set \(a_i=m/(H^2\log U)\), \(b_i=a_i/\mu_i\ll1\), \(Z_c=\sum_{i\in c}b_iY_i\) and \(M_c=\sum_{i\in c}a_i\gg_k m/\log U\). As in Appendix B, \(Z_c\) is a weighted count of the ratios of colour \(c\) that reach \(p\), and \(M_c\) is its mean. Define
+
+\[
+ P_c=1-\frac{2Z_c}{M_c}+
+ \frac{8\sum_{i\in c}b_i^2Y_i+\sum_{i\ne j\in c} b_i b_jY_iY_j}{M_c^2}.
+\]
+
+Since \(Y_i^2\le8Y_i\), we have \(P_c\ge(1-Z_c/M_c)^2\ge0\) on our primes. At a prime that no ratio of colour \(c\) reaches, \(P_c=1\). Replacing \(Y_i^2\) by \(8Y_i\) on the diagonal ensures that every monomial of \(P_c\) involves at most two \emph{distinct} quadratic fields of colour \(c\).
+
+\textbf{The mean of \(P_c\) is small.} Let \(\mathcal L\) denote the main term of the prime-ideal count, that is, the mean over classes and angles with respect to Haar measure. Then \(\mathcal L(Z_c)=M_c\), so the first two terms of \(P_c\) contribute \(-1\). The diagonal part of the numerator contributes \(O(M_c)\). For the off-diagonal part, fix \(i\) at scale \(H\) and a scale \(S\ge H\). The ratio \(i\) shares a prime with \(O_R(1+S^2/z_{\min})\) ratios at \(S\), where \(z_{\min}=\exp(U/(2B))\). All joint means are bounded by \(2^R\mu_i\mu_j\), by (1) of Appendix B summed over the contents. For coprime discriminants they equal \(\mu_i\mu_j\). Since the weights \(a_j\) are equal on a scale and there are \(\gg_k S^2/U\) ratios of this colour there, the off-diagonal part is at most \(M_c^2+O_k(M_c^2 U/z_{\min})\). Consequently
+
+\[
+                  0\le\mathcal L(P_c)\ll_k \frac{\log U}{U^{1/4}}.
+\]
+
+This is the saving from one colour.
+
+\subsection{Why the group estimates multiply}\label{why-the-group-estimates-multiply}
+
+At an exceptional prime every \(Y_i\) vanishes, so \(\prod_{c=1}^kP_c=1\). At every other prime the product is nonnegative. The number of exceptional primes is therefore at most the sum of \(\prod_cP_c\) over the primes in the range. This subsection shows that the mean of the product is the product of the means \(\mathcal L(P_c)\), up to a negligible error.
+
+\textbf{Independence of the colours.} In any monomial of \(\prod_{c=1}^kP_c\), each nonconstant block involves one field or two distinct real quadratic fields of one colour. For each block form the compositum of its narrow Hilbert class fields. These block extensions are Galois over \(\mathbb Q\) and are linearly disjoint as a family. Indeed each new block and the compositum of its predecessors ramify at disjoint sets of finite primes. Their intersection is unramified at every finite prime and must equal \(\mathbb Q\) by Minkowski's discriminant bound. The underlying quadratic fields within a two-field block are distinct. It follows that all the quadratic fields in the monomial are independent in square classes.
+
+\textbf{The main term factors.} Let \(K\) be the multiquadratic compositum of these quadratic fields, of degree at most \(2^{2k}\). A compatible tuple of degree-one primes over a rational prime is exactly one degree-one prime of \(K\), by independent sign choices. The image of the narrow ideal class group of \(K\) under the relative norms is the Galois group over \(K\) of the compositum of all the narrow Hilbert class fields, by the same Artin restriction argument used for (1) of Appendix B. This extension over \(K\) is abelian and unramified at all finite places. By disjointness its group is the product of the block images.
+
+The angular norm maps are jointly surjective on the logarithmic tori. Their linear parts are distinct nontrivial quadratic characters of \(\operatorname{Gal}(K/\mathbb Q)\) in its real regular representation, and hence are linearly independent. Modulo positive units the induced map has full real rank, and so is onto the product of circles. Thus the main term of every monomial factors across colours, including when its classes inside one block are incompatible.
+
+\textbf{Uniformity on the range being counted.} The main-term calculation must hold \textbf{uniformly on the finite interval being counted}, and not only in the limit. Fix \(k\) first. The discriminant of \(K\) has logarithm \(O_k(U)\) by the multiquadratic discriminant formula. Truncate each smooth angular expansion past frequency divided by its regulator \(\exp(C_k U)\), taking \(C_k>20k+20\). The omitted coefficient sum is \(O_k(e^{-C_k U})\), and the sum of absolute retained coefficients per class-and-angle test is \(O_k(1)\). The resulting products are Hecke characters over \(K\), unramified at the finite places, trivial on the positive scalar reals, with logarithm of the analytic conductor \(O_k(U)\). Only the trivial character gives a pole.
+
+\textbf{The error terms.} The \hyperref[app-c]{smoothed prime sum (Appendix C)} has normalized error \(O_k(e^{-c_kU^2})\) for these characters. Its zero-free argument continues to apply with bounded degree \(2^{2k}\). In detail, up to height \(\exp(U^2)\) the zero-free width is \(\gg_k U^{-2}\), except possibly for a real character. A putative real zero closer than \(c_k/U\) to 1 descends from the Dedekind zeta function of its quadratic class field over \(K\), or of \(K\) for the trivial character, to a quadratic Dirichlet character. The extension is almost normal, of bounded degree and with logarithm of the discriminant \(O_k(U)\), since it is unramified at the finite places over \(K\). Among rational quadratic characters of conductor at most \(\exp(C'_k U)\) at most one can have such a zero, by the two-character zero-free region. In the selection above, exclude one ramified prime of that exceptional quadratic field if it exists. All our composita and their finite-unramified extensions are unramified there, which excludes this subfield. Since \(\log X=U^4\), the zeros below the chosen height cost \(O_k(e^{-c_kU^2})\) in the normalized smooth explicit formula, and the tail is bounded by Mellin decay. Prime powers and prime ideals of higher residue degree contribute \(O_k(X^{-1/2}(\log X)^2)\). \href{https://arxiv.org/pdf/2508.10844\#page=4}{Harcos and Thorner, Theorem 1.6} · \href{https://doi.org/10.1017/S0004972721001076}{Wong, Stark's zero descent}
+
+\textbf{The bound for primes.} There are \(O_k(e^{4kU}U^{O(k)})\) terms after expanding the ratios and contents. The \(b_i\) are bounded and \(M_c\to\infty\), so the accumulated errors are \(o_k(U^{-k})\). Use the nonnegative smooth weight \(w(p/X)\log p\) as in the prime sum, normalized to have mass one, with \(w\ge1\) on \([1,2]\). On an exceptional prime each \(Y_i=0\), hence \(\prod P_c=1\). Everywhere on the support the product is nonnegative. The factorization of the main term and the bound for \(\mathcal L(P_c)\) therefore give
+
+\[
+ \frac{\#\{X<p\le2X:p\in\mathcal E\}}{X/\log X}
+ \ll_k \left(\frac{\log U}{U^{1/4}}\right)^k+o_k(U^{-k}).
+\]
+
+Since \(U^{1/4}=(\log X)^{1/16}\), any fixed power of \(\log X\) is reached by taking \(k\) sufficiently large and then letting \(X\) tend to infinity. Summing over dyadic intervals proves the assertion for primes.
+
+\textbf{Primes with few reversible pairs.} The argument also controls the primes with few reversible pairs of slips. If \(R(p)\) is their number, each pair accounts for at most eight ordered terms across all selected ratios, since each choice of a history order and a ratio determines \(r/d,x/y\) and \(g\). Thus \(Z_c\ll R(p)\). Whenever \(R(p)<c_k U^{1/4}/\log U\) with \(c_k\) sufficiently small, every \(P_c\ge1/4\). Multiplying the preceding bound by \(4^k\) gives the same arbitrary logarithmic saving for the primes in this range of multiplicities.
+
+\textbf{From primes to all populations.} Every prime factor of an exceptional population is itself exceptional, since a reversal can be scaled. The bound for primes implies \(\sum_{p\in\mathcal E}(\log p)^j/p<\infty\) for every fixed nonnegative integer \(j\), by partial summation. For the multiplicative semigroup generated by these primes, the Euler product \(\prod_{p\in\mathcal E}(1-p^{-s})^{-1}\) and every fixed one-sided derivative are finite at \(s=1\). This follows by absolute convergence of the corresponding derivatives of its logarithm, including the rapidly converging prime-power tails. Positivity then gives \(\sum_{n\in\mathcal E}(\log n)^j/n<\infty\). Split at \(\sqrt X\) and use this moment above the split to get the stated bound for all populations.
+
+\section{Isolation of zero on growing sets of ratios}\label{app-e}
+
+This appendix concerns the near misses of the main text. Take two positive histories \((a,b,c)\) and \((u,v,w)\) at a prime population \(p\). Require the first product equation exactly, \(ab=(p-w)w\), and let the second fail by a multiple of \(p\):
+
+\[
+ R=c(p-c)-uv=mp,\qquad m\ \text{an integer}.
+\]
+
+Keep the requirement from the puzzle that the two slips are different. The integer \(m\) is the \emph{level} of the near miss, and level zero is a reversal. Mark the near miss by the reduced ratio \(a/(u+v)=r/d\), and call \(\max(r,d)\) the \emph{height} of the ratio.
+
+\textbf{Isolation theorem.} Fix \(\alpha>0,\ \beta\ge0\) with \(2\alpha+\beta<1/2\). For a set of primes of relative density one, \textbf{no} near miss with ratio height at most \((\log p)^\alpha\) has a level with \(0<|m|\le(\log p)^\beta\). On a set of relative density one, these same ratios \textbf{do give \(m=0\)}. For example, one may take \(\alpha=\beta=1/7\).
+
+In words: for almost every prime, the near misses built from small ratios include reversals, and include nothing at the nearby nonzero levels.
+
+\textbf{Plan of the proof.} An identity shows that a near miss at level \(m\) with ratio \(r/d\) makes a certain integer a norm from the quadratic field \(\mathbb Q(\sqrt\Delta)\) attached to the ratio. A norm cannot be divisible exactly once by a prime that is inert in this field. So a single inert prime that divides the integer exactly once excludes the level. For a fixed ratio and a fixed nonzero level, a sieve shows that such a prime exists for almost all \(p\). The estimate is uniform enough to be added over slowly growing lists of ratios and levels.
+
+\subsection{The field of a ratio is quadratic}\label{the-field-of-a-ratio-is-quadratic}
+
+For a positive reduced ratio \(s=r/d\ne1\), the integer \(\Delta=(rd)^2+4(d^2-r^2)^2\) is not a square.
+
+If it were a square, there would be a rational point on \(w^2=4s^4-7s^2+4\) with \(s\) a positive rational other than one. Put \(X=4(w+2)/s^2-7\), \(Y=4X/s\). The smooth projective model of the curve is birational to \(Y^2=X(X-1)(X+15)\), with inverse \(s=4X/Y\), \(w=(X+7)s^2/4-2\) on the open set. The change of variables \(X=4u-3\), \(Y=4(2v+u+1)\) gives the minimal model, which is the elliptic curve 15.a6. This curve has rank zero and torsion of order eight. The eight points above \(s=0,\pm1,\infty\) therefore exhaust the rational points, and none of them has \(s\) positive and different from one. \href{https://www.lmfdb.org/EllipticCurve/Q/15/a/6}{LMFDB, curve 15.a6}
+
+\subsection{An obstruction from one prime divisor}\label{an-obstruction-from-one-prime-divisor}
+
+Write the first history and the last room of the second in terms of the ratio:
+
+\[
+ a=rh,\quad b=dj,\quad w=rj,\quad c=(d-r)(h-j),\quad p=dh+rj .
+\]
+
+Put
+
+\[
+ \Delta=(rd)^2+4(d^2-r^2)^2,\quad J=2(d^2-r^2)(2d-r),\quad
+ K=r(d-r)(d^2-dr-r^2).
+\]
+
+Expanding in the original rooms, with \(z=u-v\), gives the identity
+
+\[
+         (\Delta h-Jp)^2-\Delta r^2z^2=4r^2p(Kp-\Delta m).                 \tag{1}
+\]
+
+The ratio \(r=d\) forces a zero room and is excluded. Every other admissible positive ratio has \(K\ne0\), and \(\Delta\) is not a square, as shown above.
+
+The left side of (1) is a norm from \(\mathbb Q(\sqrt\Delta)\). Let \(l\) be an odd prime with \(l\nmid 2rp\Delta\) and \((\Delta/l)=-1\). Then the left side of (1), when nonzero, is divisible by \(l\) to an even power. Indeed, divisibility by \(l\) forces both numbers inside the two squares to be divisible by \(l\), and one divides through by \(l^2\) and repeats. On the right side, the power of \(l\) is that of \(Kp-\Delta m\). Thus:
+
+\textbf{Obstruction.} If \(l\) divides \(Kp-\Delta m\) exactly once, there is no near miss with ratio \(r/d\) at level \(m\).
+
+At \(m=0\) the right side of (1) becomes \(4r^2 Kp^2\). The square factor \((2rp)^2\) leaves the parity of each prime exponent equal to its parity in \(K\). In fact an inert prime \(l\nmid 2rp\Delta\) cannot divide \(K\). If \(l\mid d-r\), then \(\Delta\equiv(rd)^2\bmod l\). If \(l\mid d^2-dr-r^2\), then \(\Delta\equiv[d(2d-r)]^2\bmod l\). In either case \(\Delta\) would be a square modulo \(l\), and the remaining factor \(r\) of \(K\) is coprime to \(l\). Thus this obstruction excludes no population prime at level zero. \href{https://www.lmfdb.org/EllipticCurve/Q/15/a/6}{Elliptic curve 15.a6}
+
+\textbf{Example.} Take \(p=500{,}113\) and \(r/d=1/2\), so that \(K=1\) and \(\Delta=40\). The number \(p-40=500{,}073\) is divisible by 7 exactly once, and 40 is not a square modulo 7. This excludes \(m=1\) for that ratio by a single division. The table gives one obstructing prime \(l\) for each of the three ratios of Appendix A and each of the two levels next to zero.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Ratio & One obstruction for \(m=-1\) & One obstruction for \(m=1\) \\
+\midrule
+\(1/2\) & 500,153 & 7 \\
+\(2/3\) & 13 & 23 \\
+\(3/4\) & 53 & 1,500,407 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At this one prime, the exhaustive search of the main text excludes the levels \(\pm1\) for ratios of every height. The asymptotic theorem above has a height restriction. \hyperref[exact-reversals-and-missing-neighbouring-errors]{finite enumeration}
+
+\subsection{Why a fixed nonzero level is rare}\label{why-a-fixed-nonzero-level-is-rare}
+
+Fix \(r,d\) and \(m\ne0\), and omit the primes dividing \(2rK\Delta m\). For each inert prime \(l\), there are \(l-1\) reduced residue classes for \(p\bmod l^2\) with \(v_l(Kp-\Delta m)=1\). This is a fraction \(1/l\) of the reduced classes. A prime \(p\) can have a near miss at level \(m\) with this ratio only if it avoids these classes for every inert \(l\). For any finite collection of inert primes, the Chinese remainder theorem and the prime number theorem in progressions bound the upper relative density of such \(p\) by \(\prod_l(1-1/l)\). The inert primes have divergent reciprocal sum, so this upper density is zero.
+
+\subsection{Uniform estimate for growing lists}\label{uniform-estimate-for-growing-lists}
+
+The theorem needs the same conclusion for lists of ratios and levels that grow with \(p\), and so requires a bound that is uniform in \(r,d,m\). Work on \(X<p\le2X\). Uniformly for \(r,d,|m|\) bounded by any fixed power of \(\log X\), with \(m\ne0\) and \(r/d\) admissible, the number of primes that survive the obstruction from (1) is
+
+\[
+                       \ll_\epsilon X(\log X)^{-3/2+\epsilon}.             \tag{2}
+\]
+
+The constant can also depend on the fixed power.
+
+\textbf{The sieve.} Choose a small fixed \(\gamma>0\), let \(w=\exp((\log X)^\gamma)\), take \(s\) to be the next even integer above \(40\log\log X\), and set \(z_0=X^{1/(10s)}\). For every prime \(l\le z_0\), exclude the multiples of \(l\) among the integers in \((X,2X]\). For inert \(w<l\le z_0\), also exclude the classes with \(v_l(Kn-\Delta m)=1\). All prime factors of \(2rK\Delta m\) are below \(w\) for large \(X\). The safe fractions modulo \(l^2\) are respectively \(1-1/l\) and \((1-1/l)^2\). In the second case the two forbidden conditions are disjoint.
+
+\textbf{Truncation.} Truncate inclusion-exclusion at the even order \(s\) to obtain an upper bound. For a set of primes with product \(k\), the Chinese remainder theorem gives its product density times \(X\) with error \(O(k^2)\), since all conditions are periodic modulo \(k^2\). The total error is \(O(z_0^{3s})=O(X^{3/10})\). If \(B\) is the sum of the single forbidden densities, then \(B\le(2+o(1))\log\log X\). By the two adjacent Bonferroni bounds for the independent local conditions, the truncated density exceeds the full product by at most \(B^{s+1}/(s+1)!\ll(\log X)^{-10}\).
+
+\textbf{The size of the product.} The product of the first factors \(1-1/l\) is \(O(1/\log z_0)\). The character of \(\mathbb Q(\sqrt\Delta)\) has conductor at most \(4\Delta\), a fixed power of \(\log X\). For \(t\ge w\) this is at most a fixed power of \(\log t\). The Siegel--Walfisz theorem, summed over the inert residue classes with an arbitrarily large logarithmic saving and followed by partial summation, gives uniformly
+
+\[
+        \sum_{\substack{w<l\le z_0\\(\Delta/l)=-1}}\frac1l
+             =\frac12(\log\log z_0-\log\log w)+O(1).
+\]
+
+The second set of factors therefore contributes at most \((\log X)^{-(1-\gamma)/2+o(1)}\). Taking \(\gamma\) sufficiently small proves (2). \href{https://doi.org/10.1007/BF01218882}{Walfisz, prime number theorem in progressions}
+
+\subsection{Proof of the isolation theorem}\label{proof-of-the-isolation-theorem}
+
+There are \(O((\log X)^{2\alpha+\beta})\) choices of a marked ratio of height at most \((\log X)^\alpha\) and a signed nonzero level of size at most \((\log X)^\beta\). Adding (2) over these choices bounds the number of primes in \((X,2X]\) with a near miss at one of these levels by \(o(X/\log X)\), whenever \(2\alpha+\beta<1/2\). This proves the first assertion.
+
+For the assertion about level zero, choose any proportion below one. The density proof of Appendix B supplies a finite list of ratios that gives reversals at more than that proportion of the primes. Every growing height bound eventually includes that list. \hyperref[app-b]{Density proof at zero (Appendix B)}
+
+\section{Opposite errors at each sufficiently large prime}\label{app-f}
+
+Appendix E shows that small nonzero levels are usually missing among near misses built from small ratios. This appendix shows what can always be achieved: at every sufficiently large prime there are near misses on both sides of zero whose levels have size at most a constant times \(p^{1/4}\).
+
+\subsection{Setting up a near miss}\label{setting-up-a-near-miss}
+
+Fix coprime positive \(r<d\), choose \(j,h>0\) with \(dh+rj=p,\ h>j\), and put
+
+\[
+ a=rh,\quad b=dj,\quad c=(d-r)(h-j),\quad w=rj,\quad v=dh-u .
+\]
+
+With these choices both histories have total \(p\) and the first product equation \(ab=(p-w)w\) holds identically. The two free integers are \(j\) and \(u\). The error in the second product equation is \(R=c(p-c)-uv\). Put \(A=d^2-r^2\) and \(D=(rd)^2+4A^2\). Expansion using \(dc=(d-r)(p-(d+r)j)\) gives the exact identity
+
+\[
+ \begin{aligned}
+ d^2R &= Q(j,u)+p\big[r(d-r)p+A(d-2r)j-d^2u\big],\\
+ Q(j,u)&=d^2u^2+d^2rju-A^2j^2 .
+ \end{aligned}
+\tag{1}
+\]
+
+So \(R\) is divisible by \(p\) as soon as \(Q(j,u)\) is. For \(p>17\) at least one of the ratios \(1/2,2/3,3/4\) has \(D\) a nonzero square modulo \(p\), since the values \(40,136,340\) of \(D\) multiply to \(1360^2\). For such a ratio choose a square root of \(D\) modulo \(p\) and put \(\lambda=(-dr+\sqrt D)/(2d)\bmod p\). All integer points satisfying
+
+\[
+ j\equiv p/r\bmod d,\qquad u\equiv\lambda j\bmod p
+\tag{2}
+\]
+
+give an integer \(h\) and \(p\mid R\). The first congruence makes \(h\) an integer. The second makes \(Q(j,u)\) divisible by \(p\). Either square root of \(D\) can be used. \hyperref[app-a]{The three ratios (Appendix A)}
+
+\textbf{Theorem.} There is an absolute constant \(C\) such that, at every sufficiently large prime \(p\), there are pairs of positive histories that satisfy the first product equation exactly, have different slips, and have errors \(m_-p\) and \(m_+p\) with
+
+\[
+ -Cp^{1/4}\le m_-<0<m_+\le Cp^{1/4}.
+\]
+
+\textbf{Plan of the proof.} In the plane of the pairs \((j,u)\), the equation \(R=0\) describes a curve, and the points satisfying (2) form a shifted lattice whose points are about \(\sqrt p\) apart. Every such point has \(R\) divisible by \(p\), so it is enough to find points of the shifted lattice close to the curve, one on each side. The curve bends slowly: over a distance of order \(p\) its direction changes by a bounded amount. We choose a row of lattice points that is almost tangent to the curve. Where this row crosses the curve, the two make an angle of order \(p^{-1/4}\). The lattice points of the row on either side of the crossing are therefore within \(O(p^{1/4})\) of the curve. Since \(R\) changes at rate \(O(p)\), its values at these two points are \(O(p^{5/4})\) and have opposite signs.
+
+\subsection{Lattice spacing}\label{lattice-spacing}
+
+The solutions of (2) form a translate of a lattice \(L\) of determinant \(dp\). On a nonzero vector of \(L\), the value of \(Q\) is a nonzero multiple of \(p\). It is a multiple of \(p\) by the choice of \(\lambda\). It is nonzero because the discriminant of \(Q\) is \(d^2D\) and each of \(40,136,340\) is not a rational square. Since \(|Q(j,u)|\le120(j^2+u^2)\), the shortest nonzero vector of \(L\) has length at least \(\sqrt{p/120}\).
+
+A Gauss-reduced basis of \(L\) has lengths \(O(\sqrt p)\). To see this, let \(b_1\) be the shorter basis vector. The component of \(b_2\) perpendicular to \(b_1\) has length \(dp/|b_1|\), and its projection onto \(b_1\) has length at most \(|b_1|/2\). Since \(|b_1|\le |b_2|\), also \(|b_1|^2\le 2dp/\sqrt3\). In particular every point of the plane is within \(O(\sqrt p)\) of \(L\).
+
+\subsection{A positive real arc}\label{a-positive-real-arc}
+
+Use the normalized variables \(s=j/p,\ z=u/p\). Each of the three ratios has \(d-r=1\). Take the smaller root \(z\) of \(R=0\) on the closed interval \(1/50\le c/p\le1/20\). There \(s=(1-dc/p)/(d+r)\), \(dh/p=1-rs\ge4/7\), and
+
+\[
+ z(s)=\frac{1-rs-\sqrt{E(s)}}2,\qquad
+ E(s)=(1-rs)^2-4(c/p)(1-c/p)>0 .
+\]
+
+On this arc all six normalized rooms stay strictly positive, and \(w/p\) stays separated from \(c/p\) and from \(1-c/p\), so the two slips are different. The three polynomials \(E(s)\) are \(2s(5s-1),\ (136s^2-16s+1)/9,\ (85s^2-10s+1)/4\). Each has nonzero discriminant, so \((\sqrt E)''\ne0\) on the interval. The curvature of the arc therefore has one sign, and its magnitude has a positive lower bound. Restrict to an interior arc, so that all these conditions hold with a fixed margin.
+
+\subsection{A lattice row close to tangency}\label{a-lattice-row-close-to-tangency}
+
+\textbf{Choosing the row direction.} The tangent directions of each normalized arc contain an open interval. In the direction of the middle tangent of the arc, take a vector of length \(M\sqrt p\) and round it to the nearest point of \(L\). The rounding error is \(O(\sqrt p)\). A sufficiently large fixed \(M\) therefore puts the direction of the rounded vector strictly inside the interval of tangent directions, uniformly away from both ends. Divide out any common factor in its coefficients with respect to a basis of \(L\) to get a primitive \(v\in L\). Its length is comparable to \(\sqrt p\), and the arc, scaled back up by \(p\), has a tangent parallel to \(v\) at an interior point.
+
+\textbf{Local coordinates.} Centre Euclidean coordinates at that point and take \(v\) horizontal. With the upward orientation chosen toward the arc, the arc is locally a graph \(Y=f(X)\) with \(f(0)=f'(0)=0\) and \(c_1/p\le f''(X)\le c_2/p\) for \(|X|\le c_3p\), with positive constants uniform for these choices.
+
+\textbf{Where a row crosses the arc.} The rows of the translate (2) parallel to \(v\) have spacing \(H=dp/|v|\), which is comparable to \(\sqrt p\). Take a row at a height in \([H,2H]\). It meets the part of the arc with positive \(X\) at a point \(X_*\) comparable to \(p^{3/4}\), as follows by integrating the curvature bounds twice. Within a horizontal distance \(O(\sqrt p)\) of the crossing, \(|f'|=O(p^{-1/4})\).
+
+\textbf{Two lattice points on opposite sides.} Points in the row are spaced by \(|v|\). Take one strictly on each side of the crossing, each within one spacing of it. Their vertical distances from the arc are \(O(p^{1/4})\). The function \(R\) is a quadratic in the unscaled coordinates with linear coefficients \(O(p)\), so its gradient is \(O(p)\) there. Its normal derivative is nonzero on the arc, because the discriminant is bounded away from zero after normalization. The values of \(R\) at the two points therefore have opposite signs and absolute value \(O(p^{5/4})\), and they are divisible by \(p\) by (2). Both points stay inside the region of positive rooms and different slips for sufficiently large \(p\). This proves the theorem.
+
+\subsection{A classical comparison}\label{a-classical-comparison}
+
+Bambah and Chowla showed that there is a sum of two squares within \(O(n^{1/4})\) above any given integer \(n\). Their problem about short intervals already exhibits a quarter power that comes from rounding near a curved boundary. Here the shifted lattice changes with the prime, and the entire construction must stay inside the region where all rooms are positive. \href{https://insa.nic.in/writereaddata/UpLoadedFiles/PINSA/Vol13_1947_2_Art05.pdf}{Bambah and Chowla, original paper} · \href{https://math.colgate.edu/~integers/t48/t48.pdf}{Shiu, geometric and arithmetic derivations}
+
+\end{document}

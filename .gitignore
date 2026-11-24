@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+/verification/handshake
+/verification/handshake.exe
+/verification/pair_recount
+/verification/pair_recount.exe
+/verification/counts.csv
