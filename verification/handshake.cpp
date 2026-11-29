@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <iostream>
 #include <map>
 #include <set>
@@ -11,6 +12,16 @@
 #include <vector>
 
 using Integer = long long;
+#ifdef __SIZEOF_INT128__
+using ProductInteger = __int128;
+#else
+using ProductInteger = Integer;
+#endif
+
+Integer checked_integer(ProductInteger value) {
+    if (value<std::numeric_limits<Integer>::min() || value>std::numeric_limits<Integer>::max()) std::abort();
+    return static_cast<Integer>(value);
+}
 
 struct History {
     Integer first_left, first_right, remaining;
@@ -146,38 +157,51 @@ struct Reversal {
     History left, right;
 };
 
-bool check_family_rooms(int r, int d, Integer x, Integer y, int n, Integer scale,
+bool check_family_rooms(int r, int d, Integer x, Integer y, Integer n, Integer scale,
                         Reversal* example=nullptr) {
     Integer coefficient=d*d-r*r;
-    Integer total=coefficient*(y*y-x*x)-r*d*x*y;
-    if (total!=Integer(n)*scale) std::abort();
-    Integer h=coefficient*y-d*d*x, k=(d-r)*y*y-d*x*x;
-    Integer first_room=r*k, first_merge=y*h, other_room=x*h, other_merge=d*k;
+    ProductInteger total=coefficient*(ProductInteger(y)*y-ProductInteger(x)*x)-ProductInteger(r)*d*x*y;
+    if (total!=ProductInteger(n)*scale) std::abort();
+    ProductInteger h=coefficient*y-d*d*x, k=ProductInteger(d-r)*y*y-ProductInteger(d)*x*x;
+    ProductInteger first_room=r*k, first_merge=y*h, other_room=x*h, other_merge=d*k;
     if (first_room%scale || first_merge%scale || other_room%scale || other_merge%scale)
         return false;
-    History left{first_room/scale,(first_merge-first_room)/scale,n-first_merge/scale};
-    History right{other_room/scale,(other_merge-other_room)/scale,n-other_merge/scale};
+    History left{checked_integer(first_room/scale),checked_integer((first_merge-first_room)/scale),
+                 checked_integer(n-first_merge/scale)};
+    History right{checked_integer(other_room/scale),checked_integer((other_merge-other_room)/scale),
+                  checked_integer(n-other_merge/scale)};
     if (std::min({left.first_left,left.first_right,left.remaining,
                   right.first_left,right.first_right,right.remaining})<=0) return false;
-    if (left.first()!=right.second() || left.second()!=right.first()) std::abort();
-    if (left.first()==left.second()) return false;
+    ProductInteger first=ProductInteger(left.first_left)*left.first_right;
+    ProductInteger second=ProductInteger(left.first_left+left.first_right)*left.remaining;
+    if (first!=ProductInteger(right.first_left+right.first_right)*right.remaining ||
+        second!=ProductInteger(right.first_left)*right.first_right) std::abort();
+    if (first==second) return false;
     if (example) *example={left,right};
     return true;
 }
 
-Integer mod_power(Integer a, int e, int p) {
+Integer product_mod(Integer a,Integer b,Integer p) {
+#ifdef __SIZEOF_INT128__
+    if (p>4294967295LL) return static_cast<Integer>((static_cast<unsigned __int128>(a)*b)%p);
+#endif
+    return static_cast<Integer>((static_cast<unsigned long long>(a)*b)%p);
+}
+
+Integer mod_power(Integer a, Integer e, Integer p) {
     Integer value=1;
-    for (; e; e/=2, a=a*a%p)
-        if (e%2) value=value*a%p;
+    for (; e; e/=2, a=product_mod(a,a,p))
+        if (e%2) value=product_mod(value,a,p);
     return value;
 }
 
 // Tonelli-Shanks with the nonresidue shared by all ratios at the same odd prime.
 class PrimeRoots {
-    int p, odd, twos;
+    Integer p, odd;
+    int twos;
     Integer unit;
 public:
-    explicit PrimeRoots(int prime) : p(prime), odd(prime-1), twos(0), unit(1) {
+    explicit PrimeRoots(Integer prime) : p(prime), odd(prime-1), twos(0), unit(1) {
         while (odd%2==0) { odd/=2; ++twos; }
         if (twos==1) return;
         int z=2;
@@ -189,21 +213,21 @@ public:
         if (!value) return 0;
         if (twos==1) {
             Integer x=mod_power(value,(p+1)/4,p);
-            return x*x%p==value ? x : -1;
+            return product_mod(x,x,p)==value ? x : -1;
         }
-        Integer power=mod_power(value,(odd-1)/2,p), x=value*power%p;
-        Integer t=x*power%p, c=unit;
+        Integer power=mod_power(value,(odd-1)/2,p), x=product_mod(value,power,p);
+        Integer t=product_mod(x,power,p), c=unit;
         int m=twos;
         while (t!=1) {
             Integer residue=t;
             int i=0;
-            while (i<m && residue!=1) { residue=residue*residue%p; ++i; }
+            while (i<m && residue!=1) { residue=product_mod(residue,residue,p); ++i; }
             if (i==m) return -1;
             Integer b=c;
-            for (int j=1; j<m-i; ++j) b=b*b%p;
-            x=x*b%p;
-            c=b*b%p;
-            t=t*c%p;
+            for (int j=1; j<m-i; ++j) b=product_mod(b,b,p);
+            x=product_mod(x,b,p);
+            c=product_mod(b,b,p);
+            t=product_mod(t,c,p);
             m=i;
         }
         return x;
@@ -212,22 +236,23 @@ public:
 
 struct Vector {
     Integer x,y;
-    Integer norm() const { return x*x+y*y; }
+    ProductInteger norm() const { return ProductInteger(x)*x+ProductInteger(y)*y; }
 };
 
 void reduce_basis(Vector& u, Vector& v) {
     for (;;) {
         if (v.norm()<u.norm()) std::swap(u,v);
-        const Integer size=u.norm(), dot=u.x*v.x+u.y*v.y;
-        if (2*std::abs(dot)<=size) return;
-        Integer q=(std::abs(dot)+size/2)/size;
+        const ProductInteger size=u.norm(), dot=ProductInteger(u.x)*v.x+ProductInteger(u.y)*v.y;
+        const ProductInteger magnitude=dot<0 ? -dot : dot;
+        if (magnitude<=size/2) return;
+        Integer q=checked_integer(magnitude/size+(magnitude%size>=(size+1)/2));
         if (dot<0) q=-q;
         v.x-=q*u.x;
         v.y-=q*u.y;
     }
 }
 
-Integer inverse_mod(Integer value, int p) {
+Integer inverse_mod(Integer value, Integer p) {
     Integer a=p, b=(value%p+p)%p, u=0, v=1;
     while (b) {
         Integer q=a/b, remainder=a-q*b, next=u-q*v;
@@ -238,18 +263,18 @@ Integer inverse_mod(Integer value, int p) {
 
 // One root and one lattice suffice for r/d and d/r. Rotating (x,y) by
 // 90 degrees exchanges the two roots. Negating the slope reciprocates r/d.
-bool prime_ratio_pair(int p, int r, int d, const PrimeRoots& roots, Reversal& result) {
+bool prime_ratio_pair(Integer p, int r, int d, const PrimeRoots& roots, Reversal& result) {
     const Integer a=Integer(d)*d-Integer(r)*r, b=Integer(r)*d;
     if (a%p==0) return false;
     Integer root=roots.root(4*a*a+b*b);
     if (root<0) return false;
-    Integer slope=((root-b)%p+p)%p*inverse_mod(2*a,p)%p;
+    Integer slope=product_mod(((root-b)%p+p)%p,inverse_mod(2*a,p),p);
     Vector u{p,0}, v{slope,1};
     reduce_basis(u,v);
     for (int i=-3; i<=2; ++i) {
         Vector w=i==-3 ? u : Vector{v.x+i*u.x,v.y+i*u.y};
         Integer x=std::abs(w.x), y=std::abs(w.y);
-        if (!x || !y || x*x>=p || y*y>=p) continue;
+        if (!x || !y || ProductInteger(x)*x>=p || ProductInteger(y)*y>=p) continue;
         // These lattice vectors are primitive in their basis. A common
         // coordinate factor would divide the determinant p, too large here.
         if ((w.x<0)!=(w.y<0)) std::swap(x,y);
@@ -260,7 +285,7 @@ bool prime_ratio_pair(int p, int r, int d, const PrimeRoots& roots, Reversal& re
     return false;
 }
 
-bool prime_ratio_range(int p, int lower, int upper, Reversal& result) {
+bool prime_ratio_range(Integer p, int lower, int upper, Reversal& result) {
     if (p<5) return false;
     PrimeRoots roots(p);
     for (int h=std::max(2,lower); h<=upper && Integer(h)*h<p; ++h)
@@ -361,7 +386,8 @@ std::set<Rooms> all_prime_pairs(int p) {
 
 // For primitive r/d, the common divisor of the raw sizes divides content.
 // If g divides that content, d^2*x = (d^2-r^2)*y mod g ensures integral rooms.
-void mark_ratio_family(int r, int d, int low, int high, std::vector<bool>& missing) {
+template<class IsMissing,class Clear>
+void mark_ratio_family(int r, int d, Integer low, Integer high, IsMissing is_missing, Clear clear) {
     int a=d*d-r*r, b=r*d;
     int content=std::abs(r*(d-r)*(r*r+r*d-d*d));
     std::vector<int> divisors_of_content;
@@ -398,13 +424,12 @@ void mark_ratio_family(int r, int d, int low, int high, std::vector<bool>& missi
                 if (x0<lower) x0+=g;
                 if (x0>upper) continue;
                 // F(x,y)/g is quadratic as x advances by g along this row.
-                Integer total=(Integer(a)*(Integer(y)*y-Integer(x0)*x0)-Integer(b)*x0*y)/g;
-                Integer step=-Integer(a)*(2*x0+g)-Integer(b)*y;
+                Integer total=checked_integer((ProductInteger(a)*(ProductInteger(y)*y-ProductInteger(x0)*x0)-ProductInteger(b)*x0*y)/g);
+                Integer step=-Integer(a)*(2*Integer(x0)+g)-Integer(b)*y;
                 for (int x=x0; x<=upper; x+=g) {
                     Integer n=std::abs(total);
-                    if (n>=low && n<=high && missing[int(n)-low]) {
-                        if (check_family_rooms(r,d,x,y,int(n),total>0 ? g : -g))
-                            missing[int(n)-low]=false;
+                    if (n>=low && n<=high && is_missing(n)) {
+                        if (check_family_rooms(r,d,x,y,n,total>0 ? g : -g)) clear(n);
                     }
                     total+=step;
                     step-=Integer(2)*a*g;
@@ -430,10 +455,12 @@ int prime_sweep(int low, int high, int height) {
         for (Integer n=start; n<=high; n+=q) missing[n-low]=false;
     }
     const int primes=std::count(missing.begin(),missing.end(),true);
+    auto is_missing=[&](Integer n) { return bool(missing[n-low]); };
+    auto clear=[&](Integer n) { missing[n-low]=false; };
     for (int h=2; h<=height; ++h) for (int i=1; i<h; ++i) {
         if (gcd_int(h,i)!=1) continue;
-        mark_ratio_family(i,h,low,high,missing);
-        mark_ratio_family(h,i,low,high,missing);
+        mark_ratio_family(i,h,low,high,is_missing,clear);
+        mark_ratio_family(h,i,low,high,is_missing,clear);
     }
     int remainder=std::count(missing.begin(),missing.end(),true);
     std::cout<<"Primes "<<primes<<", certified by room formulas "<<primes-remainder
@@ -458,8 +485,15 @@ int prime_sweep(int low, int high, int height) {
 
 #include "pair_sweep.hpp"
 #include "golden_census.hpp"
+#ifdef _OPENMP
+#include "parallel_sweep.hpp"
+#endif
 
 int main(int argc, char** argv) {
+#ifdef _OPENMP
+    if (argc==6 && std::string(argv[1])=="--parallel-prime-sweep")
+        return parallel_sweep::run(std::atoll(argv[2]),std::atoll(argv[3]),std::atoi(argv[4]),std::atoi(argv[5]));
+#endif
     if (argc==3 && std::string(argv[1])=="--golden-shapes") {
         return golden::shape_records(std::atoi(argv[2]));
     }
@@ -500,7 +534,7 @@ int main(int argc, char** argv) {
     }
     if (argc==5 && std::string(argv[1])=="--prime-sweep") {
         const int low=std::atoi(argv[2]), high=std::atoi(argv[3]), height=std::atoi(argv[4]);
-        if (low<2 || high<low || high>1000000000 || height<1 || height>40) return 2;
+        if (low<2 || high<low || high>2000000000 || height<1 || height>40) return 2;
         return prime_sweep(low,high,height);
     }
     if (argc==4 && std::string(argv[1])=="--ratio-height") {

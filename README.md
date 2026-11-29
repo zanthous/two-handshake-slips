@@ -1,10 +1,16 @@
 # The two handshake slips conjecture
 
-At a party in three rooms, two rooms join and then the third joins them. Everyone has already shaken hands within their own room. After each merger the host writes down how many new handshakes occurred. With 18 guests the two slips can read 45 and 56 in either order. Rooms of 5, 9 and 4 give 45 then 56. Rooms of 7, 8 and 3 give 56 then 45.
+A party begins with its guests in three rooms. Within each room everyone has already shaken hands with everyone else. Two of the rooms are joined, and every two guests who have not yet met shake hands. Then the third room is joined to them, and again every two guests who have not yet met shake hands. The host writes the number of handshakes at each of the two stages on a slip of paper.
 
-**Conjecture.** For every guest count from 13,992 onward, some pair of different slip values can occur in either order. A census of populations from 3 through one billion found 202 exceptions, the last at 13,991. The conjecture for all larger populations is open.
+With 18 guests, rooms of 5, 9 and 4 give the slips 45 and then 56, while rooms of 7, 8 and 3 give 56 and then 45, so the two slips do not reveal which was written first. We call a party size **reversible** when some pair of different numbers can arise in both orders in this way.
 
-The preprint gives the reduction to prime populations, a computer-assisted proof that one of the first twelve multiples of each integer greater than one admits a reversal, and analytic arguments about the frequency of exceptions. The proofs await independent mathematical review. [Read the preprint (PDF)](handshake-slips.pdf) · [LaTeX source](handshake-slips.tex)
+**Conjecture.** Every party size from 13,992 onward is reversible.
+
+**Verified through ten billion.** There are exactly 202 exceptions among party sizes from 3 through 10,000,000,000. The largest is 13,991. Scaling a reversal gives one at every multiple of its population. Combined with a finite check of 6,510 products, this reduces the conjecture to prime populations above 6,971. The first possible new exception is therefore a prime greater than ten billion. The conjecture remains open. [Coverage data and verification](verification/README.md#repeat-the-full-coverage-check)
+
+The November 24 preprint reports the original census through one billion. It also gives a computer-assisted proof that at least one of the first twelve multiples of every integer greater than one is reversible, and studies how often exceptions can occur. [Preprint (PDF)](handshake-slips.pdf) · [LaTeX source](handshake-slips.tex)
+
+The November 29 research notes extend the census and examine the gap between passing divisibility tests and finding six positive whole-number rooms. At one 423-digit prime, 8,610 candidate equations pass local tests through parameter height 500. None of them gives a reversal there, although an explicit larger parameter does. The notes include the example, the proof arguments and the programs for checking them. The mathematical arguments await independent review. [Follow-up results](notes/README.md)
 
 ## Check the computations
 
@@ -13,9 +19,10 @@ Run these commands from the repository root with Python 3.10 or later.
 ```sh
 python verification/check_reduction.py
 python verification/check_counts.py
+python verification/check_coverage.py
 ```
 
-The first command checks the six room sizes in each of the 6,510 certificates used in the reduction to primes. The second checks the archived counts for all 664,579 primes through ten million. The verification guide also explains how to regenerate those counts, repeat the coverage check through one billion, and check the finite part of the twelve-multiples proof. [Verification guide](verification/README.md)
+These commands check the 6,510 room certificates, the archived reversible-pair counts for all 664,579 primes through ten million, and the prime totals in each coverage interval through ten billion. The verification guide gives the commands for replaying the witness searches and checking the finite proofs. [Verification guide](verification/README.md)
 
 ## Build the paper
 

@@ -11,3 +11,9 @@ __pycache__/
 /verification/pair_recount
 /verification/pair_recount.exe
 /verification/counts.csv
+/verification/handshake-parallel
+/verification/handshake-parallel.exe
+/verification/verify-definite-pivots
+/verification/verify-definite-pivots.exe
+/verification/shapes.bin
+/verification/golden_pairs_to_10000000.zip
